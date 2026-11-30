@@ -17,56 +17,6 @@ export default function Header() {
         id="siteHeader"
       >
         <div className={styles["header-inner"]}>
-          {/*    <a
-            href="#home"
-            className={styles["brand-logo"]}
-            aria-label="AlexBio Home"
-          >
-            <span className={styles["brand-avatar"]} aria-hidden="true">
-              <svg
-                viewBox="0 0 64 64"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="32" cy="32" r="32" fill="#1b1e22" />
-                <circle cx="32" cy="25" r="11" fill="#d9c2b2" />
-                <path
-                  d="M21 23c0-7 5-12 11-12s11 5 11 12c-2-4-6-6-11-6s-9 2-11 6z"
-                  fill="#2c2420"
-                />
-                <rect
-                  x="22"
-                  y="23"
-                  width="8"
-                  height="5"
-                  rx="1.5"
-                  stroke="#181a1d"
-                  strokeWidth="1.6"
-                />
-                <rect
-                  x="34"
-                  y="23"
-                  width="8"
-                  height="5"
-                  rx="1.5"
-                  stroke="#181a1d"
-                  strokeWidth="1.6"
-                />
-                <line
-                  x1="30"
-                  y1="25.5"
-                  x2="34"
-                  y2="25.5"
-                  stroke="#181a1d"
-                  strokeWidth="1.5"
-                />
-                <path d="M14 58c2-11 9-17 18-17s16 6 18 17" fill="#253042" />
-                <path d="M26 42l6 8 6-8" fill="#eef1f5" />
-              </svg>
-            </span>
-            <span className={styles["brand-text"]}>ALEXBIO</span>
-          </a> */}
-
           <Brand />
 
           <NavLinks />
