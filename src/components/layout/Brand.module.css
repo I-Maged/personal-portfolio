@@ -1,0 +1,21 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-white);
+  font:
+    700 21px var(--font-primary),
+    sans-serif;
+}
+
+.brandMark {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--shadow-1);
+  box-shadow: var(--shadow-1);
+  color: var(--color-primary);
+  font-size: 17px;
+}
