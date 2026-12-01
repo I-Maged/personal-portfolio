@@ -1,0 +1,27 @@
+.contactForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 900px;
+
+  gap: 15px;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-1);
+}
+
+.contactForm button {
+  grid-column: 1 / -1;
+  cursor: pointer;
+}
+
+.mutedFull {
+  grid-column: 1 / -1;
+  color: var(--color-body);
+}
+
+@media (max-width: 760px) {
+  .contactForm {
+    grid-template-columns: 1fr;
+  }
+}
