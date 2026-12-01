@@ -7,7 +7,7 @@ const links = [
   { href: "#resume", label: "Resume" },
   { href: "#clients", label: "Clients" },
   { href: "/blog", label: "Blog" },
-  { href: "#contact", label: "Contact" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export default function NavLinks() {
