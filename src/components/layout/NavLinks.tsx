@@ -2,7 +2,6 @@ import Link from "next/link";
 import styles from "./NavLinks.module.css";
 
 const links = [
-  { href: "#home", label: "Home" },
   { href: "#features", label: "Features" },
   { href: "#portfolio", label: "Portfolio" },
   { href: "#resume", label: "Resume" },

@@ -1,10 +1,11 @@
 import styles from "./Brand.module.css";
+import Link from "next/link";
 
 export default function Brand() {
   return (
-    <a href="#home" className={styles.brand}>
+    <Link href="/" className={styles.brand}>
       <span className={styles.brandMark}>M</span>
       <span>Maged</span>
-    </a>
+    </Link>
   );
 }
