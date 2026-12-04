@@ -1,20 +1,20 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
-import type { Metadata } from "next";
 import { DM_Sans, Space_Grotesk } from "next/font/google";
+import type { Metadata } from "next";
 import "./globals.css";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-primary",
+  variable: "--font-dm-sans",
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-secondary",
+  variable: "--font-space-grotesk",
 });
 
 export const metadata: Metadata = {

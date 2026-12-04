@@ -1,0 +1,22 @@
+.heroImage {
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .heroImage {
+    display: none;
+    min-height: 340px;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 390px) {
+  .heroImage {
+    min-height: 300px;
+  }
+}

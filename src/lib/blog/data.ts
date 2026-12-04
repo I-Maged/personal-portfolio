@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { generateEmbedding } from "@/lib/openrouter";
 import { prisma } from "@/lib/prisma";
 import { serializeEmbedding } from "@/lib/blog/storage";
@@ -27,6 +28,8 @@ export async function listPublishedArticles() {
 }
 
 export async function getPublishedArticle(slug: string) {
+  'use cache'
+  cacheLife('minutes')
   return prisma.article.findFirst({
     where: { slug, status: "published" },
     include: {

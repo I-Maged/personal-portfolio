@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import ContactForm from "@/components/contact/ContactForm";
+import ContactForm, {
+  type ContactState,
+} from "@/components/contact/ContactForm";
 
-const action = vi.fn(async () => ({
+const action = vi.fn(async (): Promise<ContactState> => ({
   error: null,
   message: "Thanks! Your message has been sent.",
 }));

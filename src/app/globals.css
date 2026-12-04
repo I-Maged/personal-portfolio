@@ -20,10 +20,14 @@
   --color-body: #878e99;
   --color-lightn: #c4cfde;
   --color-separator: #121415;
-  --font-primary: "spaceGrotesk", sans-serif;
-  --font-secondary: "dmSans", sans-serif;
+
+  --font-primary: var(--font-dm-sans), sans-serif;
+  --font-secondary: var(--font-space-grotesk), sans-serif;
+
   --transition: 0.4s ease;
   --container-max: 1320px;
+
+  --r: 10px;
 }
 
 /* ==========================================================================
@@ -46,6 +50,7 @@ body {
   background-color: var(--bg-page);
   color: var(--color-body);
   font-family: var(--font-primary);
+
   font-size: 16px;
   font-weight: 400;
   line-height: 1.9;
@@ -89,7 +94,7 @@ h4,
 h5,
 h6 {
   margin: 0;
-  font-family: var(--font-primary);
+  font-family: var(--font-secondary);
   color: var(--color-heading);
   word-break: break-word;
 }
@@ -99,7 +104,7 @@ h6 {
   max-width: var(--container-max);
   margin: 0 auto;
 
-  padding: 100px 20px;
+  padding: 0 20px;
 
   flex: 1 0 auto;
 }
@@ -239,7 +244,8 @@ h6 {
 }
 
 .icon-tile:hover {
-  transform: translateY(-4px);
+  transform: translateY(4px);
+  /* transform: translateY(-4px); */
   color: var(--color-white);
 }
 
@@ -253,8 +259,14 @@ h6 {
   gap: 20px;
 }
 
-@media (max-width: 760px) {
-  .container {
-    padding: 75px 20px;
-  }
+.social-label,
+.meta-label {
+  display: block;
+  margin-bottom: 16px;
+  font-family: var(--font-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-lightn);
 }

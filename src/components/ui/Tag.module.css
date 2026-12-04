@@ -1,0 +1,10 @@
+.tag {
+  display: inline-block;
+  background: var(--bg-page);
+  padding: 6px 18px;
+  border-radius: 3px;
+  color: var(--color-primary);
+  font-size: 14px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-1);
+}

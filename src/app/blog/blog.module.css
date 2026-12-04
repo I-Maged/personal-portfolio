@@ -1,11 +1,10 @@
 .page {
-  width: min(100% - 40px, 1120px);
-  margin: 0 auto;
-  padding: clamp(56px, 8vw, 100px) 0;
+  width: 100%;
+  padding: 100px 0 50px 0;
 }
 
 .eyebrow {
-  color: var(--color-heading);
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -13,10 +12,9 @@
 }
 
 .heading {
-  max-width: 760px;
   margin-top: 12px;
   font-family: var(--font-secondary);
-  font-size: clamp(38px, 7vw, 68px);
+  font-size: clamp(24px, 7vw, 68px);
   line-height: 1.08;
 }
 
