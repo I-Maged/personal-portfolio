@@ -1,0 +1,45 @@
+.heroCopy h1 {
+  font:
+    700 clamp(24px, 7vw, 48px) / 1.18 var(--font-secondary),
+    sans-serif;
+  color: var(--color-white);
+  margin: 18px 0;
+}
+
+.heroCopy h1 span {
+  color: var(--color-primary);
+}
+
+.heroCopy h2 {
+  font:
+    600 clamp(18px, 5vw, 26px) var(--font-secondary),
+    sans-serif;
+  color: var(--color-white);
+  margin: 0 0 20px;
+}
+
+.heroCopy p {
+  max-width: 570px;
+  color: var(--color-body);
+  margin-bottom: 32px;
+}
+
+.miniTitle {
+  font-family: var(--font-primary);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-heading);
+  margin: 38px 0 15px;
+}
+
+@media (max-width: 760px) {
+  .heroCopy {
+    text-align: center;
+  }
+  .heroCopy p {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

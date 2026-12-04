@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import styles from "./ContactForm.module.css";
 import Field from "./Field";
+import Button from "../ui/Button";
 
 export type ContactState = {
   error: string | null;
@@ -33,7 +34,7 @@ export default function ContactForm({ action }: ContactFormProps) {
         />
       </Field>
       <Field label="Subject" htmlFor="subject" full>
-        <input id="subject" name="subject" placeholder="How can I help?" />
+        <input id="subject" name="subject" placeholder="How can I help you?" />
       </Field>
       <Field label="Your message" htmlFor="message" full>
         <textarea
@@ -43,9 +44,9 @@ export default function ContactForm({ action }: ContactFormProps) {
           required
         />
       </Field>
-      <button className="rn-btn" type="submit" disabled={isPending}>
-        {isPending ? "Sending…" : "Send Message ↗"}
-      </button>
+
+      <Button type="submit">{isPending ? "Sending…" : "Send Message ↗"}</Button>
+
       {state.error ? (
         <p className={styles.mutedFull} role="alert">
           {state.error}

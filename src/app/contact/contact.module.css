@@ -4,17 +4,18 @@
   justify-content: center;
   align-items: center;
   text-align: center;
+  padding: 100px 0 50px 0;
 }
 .contactHeading {
   margin-bottom: 15px;
 }
 .contactHeading h2 {
-  font: 700 clamp(24px, 4vw, 48px) / 1.2 var(--font-primary);
+  font: 700 clamp(24px, 4vw, 48px) / 1.2 var(--font-secondary);
   color: var(--color-heading);
   margin: 0;
 }
 .contactHeading p {
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;

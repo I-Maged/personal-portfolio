@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sendContactEmail } from "@/app/contact/actions";
+import type { ContactState } from "@/components/contact/ContactForm";
+
 const { sendMock } = vi.hoisted(() => ({
   sendMock: vi.fn(),
 }));
@@ -9,9 +12,6 @@ vi.mock("resend", () => ({
     return { emails: { send: sendMock } };
   }),
 }));
-
-import { sendContactEmail } from "@/app/contact/actions";
-import type { ContactState } from "@/components/contact/ContactForm";
 
 const state: ContactState = { error: null, message: "" };
 

@@ -7,7 +7,10 @@
   left: 0;
   width: 100%;
   z-index: 900;
-  height: 98px;
+  /* height: 98px; */
+  height: 75px;
+  background-color: rgba(33, 33, 36, 0.9);
+  /* background-color: rgba(33, 36, 40, 0.9); */
   transition:
     background-color 0.35s ease,
     box-shadow 0.35s ease,
@@ -18,7 +21,6 @@
 
 .site-header.is-sticky {
   height: 82px;
-  background-color: rgba(33, 36, 40, 0.9);
   backdrop-filter: blur(14px);
   box-shadow:
     10px 10px 19px #1c1e22,
@@ -150,6 +152,9 @@
 .mobile-drawer-social {
   margin-top: auto;
   padding-top: 20px;
+
+  padding: 20px 0;
+
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -182,10 +187,6 @@
 }
 
 @media (max-width: 767px) {
-  .site-header {
-    height: 78px;
-  }
-
   .header-cta {
     padding: 10px 16px;
     font-size: 12px;
