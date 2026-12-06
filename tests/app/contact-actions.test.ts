@@ -85,4 +85,67 @@ describe("sendContactEmail", () => {
 
     expect(nextState.error).toBeTruthy();
   });
+
+  it("uses a default subject and sender when none are configured", async () => {
+    delete process.env.RESEND_FROM_EMAIL;
+    sendMock.mockResolvedValue({ data: { id: "email-id" }, error: null });
+
+    await sendContactEmail(
+      state,
+      createFormData({
+        name: "Jane",
+        email: "jane@example.com",
+        message: "Hi there",
+      }),
+    );
+
+    expect(sendMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: "onboarding@resend.dev",
+        subject: "New message from Jane",
+      }),
+    );
+  });
+
+  it("honors a configured sender address", async () => {
+    process.env.RESEND_FROM_EMAIL = "portfolio@example.com";
+    sendMock.mockResolvedValue({ data: { id: "email-id" }, error: null });
+
+    await sendContactEmail(
+      state,
+      createFormData({
+        name: "Jane",
+        email: "jane@example.com",
+        subject: "Question",
+        message: "Hi there",
+      }),
+    );
+
+    expect(sendMock).toHaveBeenCalledWith(
+      expect.objectContaining({ from: "portfolio@example.com" }),
+    );
+  });
+
+  it("recovers from a thrown provider error while keeping the previous message", async () => {
+    sendMock.mockRejectedValue(new Error("network failure"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const previous = { error: null, message: "Earlier message" };
+    const nextState = await sendContactEmail(
+      previous,
+      createFormData({
+        name: "Jane",
+        email: "jane@example.com",
+        message: "Hi there",
+      }),
+    );
+
+    expect(nextState).toEqual({
+      error: "Could not send your message right now.",
+      message: "Earlier message",
+    });
+    consoleError.mockRestore();
+  });
 });

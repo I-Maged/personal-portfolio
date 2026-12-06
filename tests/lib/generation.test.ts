@@ -89,4 +89,88 @@ describe("generateScheduledArticle", () => {
     expect(dependencies.markFailed).toHaveBeenCalledWith("run-id", failure);
     expect(dependencies.persistDraft).not.toHaveBeenCalled();
   });
+
+  it("rejects an invalid generation time before claiming a run", async () => {
+    const dependencies = createDependencies();
+
+    await expect(
+      generateScheduledArticle(dependencies, new Date("not a date")),
+    ).rejects.toThrow("Generation time is invalid");
+    expect(dependencies.claimRun).not.toHaveBeenCalled();
+  });
+
+  it("normalizes the run date to UTC midnight", async () => {
+    const dependencies = createDependencies();
+
+    await generateScheduledArticle(
+      dependencies,
+      new Date("2026-11-30T23:59:59.000Z"),
+    );
+
+    expect(dependencies.claimRun).toHaveBeenCalledWith(
+      new Date("2026-11-30T00:00:00.000Z"),
+    );
+  });
+
+  it("rotates the daily topic across dates but keeps it stable within a UTC day", async () => {
+    const first = createDependencies();
+    const second = createDependencies();
+    const sameDayLater = createDependencies();
+    const knownTopics = [
+      "AI tools and models that affect software developers",
+      "software engineering practices and programming languages",
+      "developer tools and open-source projects",
+      "cloud infrastructure and platform engineering",
+      "practical applications of AI in software development",
+    ];
+
+    await generateScheduledArticle(first, new Date("2026-11-30T01:00:00.000Z"));
+    await generateScheduledArticle(
+      second,
+      new Date("2026-12-01T01:00:00.000Z"),
+    );
+    await generateScheduledArticle(
+      sameDayLater,
+      new Date("2026-11-30T22:00:00.000Z"),
+    );
+
+    const firstTopic = vi.mocked(first.writeArticle).mock.calls[0]![0];
+    const secondTopic = vi.mocked(second.writeArticle).mock.calls[0]![0];
+    const sameDayTopic = vi.mocked(sameDayLater.writeArticle).mock.calls[0]![0];
+
+    expect(knownTopics).toContain(firstTopic);
+    expect(knownTopics).toContain(secondTopic);
+    expect(firstTopic).not.toBe(secondTopic);
+    expect(sameDayTopic).toBe(firstTopic);
+  });
+
+  it("reports both errors when marking the run failed also fails", async () => {
+    const failure = new Error("Writing failed");
+    const markFailure = new Error("Database unavailable");
+    const dependencies = createDependencies({
+      writeArticle: vi.fn(async () => {
+        throw failure;
+      }),
+      markFailed: vi.fn(async () => {
+        throw markFailure;
+      }),
+    });
+
+    let caught: unknown;
+    try {
+      await generateScheduledArticle(
+        dependencies,
+        new Date("2026-11-30T10:00:00.000Z"),
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(AggregateError);
+    const aggregate = caught as AggregateError;
+    expect(aggregate.errors).toEqual([failure, markFailure]);
+    expect(aggregate.message).toBe(
+      "Article generation failed and the run status could not be recorded",
+    );
+  });
 });

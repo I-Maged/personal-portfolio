@@ -28,8 +28,8 @@ export async function listPublishedArticles() {
 }
 
 export async function getPublishedArticle(slug: string) {
-  'use cache'
-  cacheLife('minutes')
+  "use cache";
+  cacheLife("minutes");
   return prisma.article.findFirst({
     where: { slug, status: "published" },
     include: {

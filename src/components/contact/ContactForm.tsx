@@ -45,7 +45,9 @@ export default function ContactForm({ action }: ContactFormProps) {
         />
       </Field>
 
-      <Button type="submit">{isPending ? "Sending…" : "Send Message ↗"}</Button>
+      <Button type="submit" disabled={isPending}>
+        {isPending ? "Sending…" : "Send Message ↗"}
+      </Button>
 
       {state.error ? (
         <p className={styles.mutedFull} role="alert">
