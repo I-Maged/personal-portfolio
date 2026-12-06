@@ -22,8 +22,7 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export const prisma =
-  globalThis.__portfolioPrisma ?? createPrismaClient();
+export const prisma = globalThis.__portfolioPrisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalThis.__portfolioPrisma = prisma;

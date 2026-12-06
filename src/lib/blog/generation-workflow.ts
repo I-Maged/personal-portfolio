@@ -29,8 +29,7 @@ export type GenerationDependencies = {
 };
 
 export type GenerationResult =
-  | { status: "skipped" }
-  | { status: "completed"; article: GeneratedArticle };
+  { status: "skipped" } | { status: "completed"; article: GeneratedArticle };
 
 function getRunDate(now: Date): Date {
   if (Number.isNaN(now.getTime())) {

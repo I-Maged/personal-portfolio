@@ -9,9 +9,7 @@ import {
   type PersistDraftInput,
 } from "@/lib/blog/generation-workflow";
 
-function isUniqueConstraintError(
-  error: unknown,
-): error is { code: "P2002" } {
+function isUniqueConstraintError(error: unknown): error is { code: "P2002" } {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -20,9 +18,7 @@ function isUniqueConstraintError(
   );
 }
 
-async function claimDailyRun(
-  runDate: Date,
-): Promise<{ id: string } | null> {
+async function claimDailyRun(runDate: Date): Promise<{ id: string } | null> {
   try {
     return await prisma.generationRun.create({
       data: { runDate, status: "running" },

@@ -53,8 +53,7 @@ export function parseArticleDraft(
     throw new Error("The writing model returned an incomplete article");
   }
 
-  const title =
-    typeof parsed.title === "string" ? parsed.title.trim() : "";
+  const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
   const summary =
     typeof parsed.summary === "string" ? parsed.summary.trim() : "";
   const content =

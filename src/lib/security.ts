@@ -9,8 +9,8 @@ export function isAdminEmail(
 
   return Boolean(
     normalizedUserEmail &&
-      normalizedConfiguredEmail &&
-      normalizedUserEmail === normalizedConfiguredEmail,
+    normalizedConfiguredEmail &&
+    normalizedUserEmail === normalizedConfiguredEmail,
   );
 }
 
@@ -32,7 +32,6 @@ export function isAuthorizedCron(
   const provided = Buffer.from(authorization);
 
   return (
-    expected.length === provided.length &&
-    timingSafeEqual(expected, provided)
+    expected.length === provided.length && timingSafeEqual(expected, provided)
   );
 }

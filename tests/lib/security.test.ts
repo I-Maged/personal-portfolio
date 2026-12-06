@@ -18,9 +18,9 @@ describe("isAdminEmail", () => {
 
 describe("isAuthorizedCron", () => {
   it("requires an exact bearer token and a configured secret", () => {
-    expect(isAuthorizedCron("Bearer scheduled-secret", "scheduled-secret")).toBe(
-      true,
-    );
+    expect(
+      isAuthorizedCron("Bearer scheduled-secret", "scheduled-secret"),
+    ).toBe(true);
     expect(isAuthorizedCron("Bearer wrong", "scheduled-secret")).toBe(false);
     expect(isAuthorizedCron("Bearer scheduled-secret", undefined)).toBe(false);
     expect(isAuthorizedCron(null, "scheduled-secret")).toBe(false);
@@ -29,7 +29,9 @@ describe("isAuthorizedCron", () => {
 
 describe("isMissingAuthSession", () => {
   it("recognizes only Supabase's expected unauthenticated-session error", () => {
-    expect(isMissingAuthSession({ name: "AuthSessionMissingError" })).toBe(true);
+    expect(isMissingAuthSession({ name: "AuthSessionMissingError" })).toBe(
+      true,
+    );
     expect(isMissingAuthSession({ name: "AuthApiError" })).toBe(false);
     expect(isMissingAuthSession(null)).toBe(false);
   });

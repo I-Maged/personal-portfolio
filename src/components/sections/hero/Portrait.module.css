@@ -4,7 +4,8 @@
   width: 76%;
   height: 82%;
   border-radius: 48% 48% 10px 10px;
-  background: radial-gradient(ellipse at 50% 27%, #d7a58a 0 12%, transparent 12.5%),
+  background:
+    radial-gradient(ellipse at 50% 27%, #d7a58a 0 12%, transparent 12.5%),
     radial-gradient(ellipse at 50% 20%, #272126 0 19%, transparent 19.5%),
     radial-gradient(ellipse at 50% 47%, #c68e75 0 22%, transparent 22.5%),
     linear-gradient(110deg, transparent 35%, #313b47 35% 66%, transparent 66%);
