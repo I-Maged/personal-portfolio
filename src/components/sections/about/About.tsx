@@ -15,6 +15,29 @@ export default function About() {
       <div className="section-title center-align">
         <h2 className="title">About Me</h2>
       </div>
+      <div className={styles["about-text"]}>
+        <p>
+          I’m a software engineer with a Professional Master’s degree in
+          Software Engineering and experience building both frontend and backend
+          applications. During my studies, I collaborated on team projects and
+          independently developed software solutions, strengthening my ability
+          to work across the full development process, from understanding
+          requirements and designing interfaces to implementing functionality
+          and solving technical challenges.
+        </p>
+        <p>
+          I enjoy turning ideas into reliable, user-focused applications and
+          writing code that is clear, maintainable, and practical. Working on
+          both collaborative and solo projects has helped me develop strong
+          problem-solving, communication, and self-management skills.
+        </p>
+        <p>
+          I’m continuously improving my skills, exploring new technologies, and
+          looking for opportunities to contribute to meaningful software
+          projects. If you’re interested in working together or hiring a junior
+          software developer, feel free to get in touch.
+        </p>
+      </div>
 
       <div className={styles["timeline-header"]}>
         <h3 className={styles["timeline-heading"]}>Education</h3>

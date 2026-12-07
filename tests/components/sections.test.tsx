@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import About from "@/components/sections/about/About";
 import Hero from "@/components/sections/hero/Hero";
@@ -8,6 +8,7 @@ import HeroImage from "@/components/sections/hero/HeroImage";
 import Portrait from "@/components/sections/hero/Portrait";
 import PortraitFrame from "@/components/sections/hero/PortraitFrame";
 import Skills from "@/components/sections/hero/Skills";
+import Services from "@/components/sections/services/Services";
 
 describe("Hero", () => {
   it("renders the introduction copy and portrait in the home section", () => {
@@ -38,7 +39,7 @@ describe("HeroCopy", () => {
     expect(
       screen.getByRole("link", { name: "Say Hello ↗" }),
     ).toBeInTheDocument();
-    expect(container.querySelectorAll("svg")).toHaveLength(8);
+    expect(container.querySelectorAll("svg")).toHaveLength(12);
   });
 });
 
@@ -83,9 +84,9 @@ describe("portrait components", () => {
 });
 
 describe("Skills", () => {
-  it("shows eight technology icons", () => {
+  it("shows twelve technology icons", () => {
     const { container } = render(<Skills />);
-    expect(container.querySelectorAll("svg")).toHaveLength(8);
+    expect(container.querySelectorAll("svg")).toHaveLength(12);
   });
 });
 
@@ -104,5 +105,77 @@ describe("About", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("2025 - 2026")).toBeInTheDocument();
     expect(container.querySelectorAll("article")).toHaveLength(3);
+  });
+});
+
+describe("Services", () => {
+  const expectedServices = [
+    {
+      title: "Frontend",
+      description:
+        "Building responsive, accessible interfaces that turn designs into intuitive, high-performing experiences across devices and modern browsers.",
+    },
+    {
+      title: "Backend",
+      description:
+        "Developing secure, scalable server-side systems, APIs, and databases that power reliable applications and seamless data-driven functionality.",
+    },
+    {
+      title: "Full-Stack",
+      description:
+        "Delivering end-to-end applications, connecting polished user interfaces with robust backend services, databases, and reliable deployment workflows.",
+    },
+    {
+      title: "AI Engineering",
+      description:
+        "Integrating intelligent models into practical products, building AI-powered features that automate processes, enhance decisions, and improve user experiences.",
+    },
+  ];
+
+  it("renders the services section heading", () => {
+    const { container } = render(<Services />);
+
+    expect(container.querySelector("section#features")).toBeInTheDocument();
+    expect(screen.getByText("Services")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "What I Do" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders one card per service in order", () => {
+    render(<Services />);
+
+    expect(screen.getAllByRole("article")).toHaveLength(
+      expectedServices.length,
+    );
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(expectedServices.map(({ title }) => title));
+  });
+
+  it("pairs each service title with its own description", () => {
+    render(<Services />);
+
+    screen.getAllByRole("article").forEach((card, index) => {
+      const { title, description } = expectedServices[index];
+
+      expect(within(card).getByRole("heading", { level: 3 }).textContent).toBe(
+        title,
+      );
+      expect(within(card).getByText(description)).toBeInTheDocument();
+    });
+  });
+
+  it("keeps the service icons decorative", () => {
+    const { container } = render(<Services />);
+    const icons = container.querySelectorAll("svg");
+
+    expect(icons).toHaveLength(expectedServices.length);
+    icons.forEach((icon) => {
+      expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

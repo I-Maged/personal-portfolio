@@ -1,3 +1,19 @@
+.about-text {
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 35px;
+}
+.about-text p {
+  width: 90%;
+  letter-spacing: 1px;
+  font-weight: 500;
+}
+
 .timeline-header {
   margin-bottom: 35px;
 }
@@ -97,4 +113,10 @@
   color: var(--color-primary);
   font-size: 14px;
   font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .about-text p {
+    width: 100%;
+  }
 }
