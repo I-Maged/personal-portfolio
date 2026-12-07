@@ -20,7 +20,6 @@
 
 .heroCopy p {
   max-width: 570px;
-  color: var(--color-body);
   margin-bottom: 32px;
 }
 
