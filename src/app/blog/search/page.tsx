@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import ArticleCard from "@/components/blog/ArticleCard";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
 import { searchPublishedArticles } from "@/lib/blog/data";
+import { formatSimilarityScore, getRelevanceLabel } from "@/lib/blog/relevance";
 import styles from "../blog.module.css";
 
 type SearchPageProps = {
@@ -48,8 +49,16 @@ async function BlogSearchContent({ searchParams }: SearchPageProps) {
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim() : "";
   const overLimit = query.length > 300;
-  const results =
-    query && !overLimit ? await searchPublishedArticles(query) : [];
+  let results: Awaited<ReturnType<typeof searchPublishedArticles>> = [];
+  let searchFailed = false;
+
+  if (query && !overLimit) {
+    try {
+      results = await searchPublishedArticles(query);
+    } catch {
+      searchFailed = true;
+    }
+  }
 
   return (
     <section className={styles.page} aria-labelledby="search-title">
@@ -69,7 +78,12 @@ async function BlogSearchContent({ searchParams }: SearchPageProps) {
           Please keep your search under 300 characters.
         </p>
       ) : null}
-      {query && !overLimit ? (
+      {searchFailed ? (
+        <p className={styles.error} role="alert">
+          Search is temporarily unavailable. Please try again shortly.
+        </p>
+      ) : null}
+      {query && !overLimit && !searchFailed ? (
         results.length > 0 ? (
           <>
             <p className={styles.intro} aria-live="polite">
@@ -78,15 +92,25 @@ async function BlogSearchContent({ searchParams }: SearchPageProps) {
             </p>
             <div className={styles.articleGrid}>
               {results.map((article) => (
-                <ArticleCard
-                  key={article.id}
-                  article={{
-                    slug: article.slug,
-                    title: article.title,
-                    summary: article.summary,
-                    publishedAt: article.published_at,
-                  }}
-                />
+                <div className={styles.result} key={article.id}>
+                  <ArticleCard
+                    article={{
+                      slug: article.slug,
+                      title: article.title,
+                      summary: article.summary,
+                      publishedAt: article.published_at,
+                    }}
+                  />
+                  <p className={styles.relevance}>
+                    <span>{getRelevanceLabel(article.similarity)}</span>
+                    <span
+                      className={styles.score}
+                      aria-label={`Similarity ${formatSimilarityScore(article.similarity)}`}
+                    >
+                      · {formatSimilarityScore(article.similarity)}
+                    </span>
+                  </p>
+                </div>
               ))}
             </div>
           </>

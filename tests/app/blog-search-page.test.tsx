@@ -27,13 +27,13 @@ async function renderContent(q?: string | string[]) {
   return render(node as ReactElement);
 }
 
-const result = (id: string, slug: string, title: string) => ({
+const result = (id: string, slug: string, title: string, similarity = 0.8) => ({
   id,
   slug,
   title,
   summary: `${title} summary`,
   published_at: new Date("2026-11-30T00:00:00.000Z"),
-  similarity: 0.8,
+  similarity,
 });
 
 describe("BlogSearchPage", () => {
@@ -97,6 +97,40 @@ describe("BlogSearchPage", () => {
       "href",
       "/blog/two",
     );
+  });
+
+  it("labels results by their relevance", async () => {
+    mocks.searchPublishedArticles.mockResolvedValue([
+      result("a-1", "one", "First result", 0.45),
+      result("a-2", "two", "Second result", 0.3),
+    ]);
+
+    await renderContent("runtime");
+
+    expect(screen.getByText("Strong match")).toBeInTheDocument();
+    expect(screen.getByText("Possible match")).toBeInTheDocument();
+  });
+
+  it("shows the similarity score alongside the relevance label", async () => {
+    mocks.searchPublishedArticles.mockResolvedValue([
+      result("a-1", "one", "First result", 0.456),
+    ]);
+
+    await renderContent("runtime");
+
+    expect(screen.getByText("Strong match")).toBeInTheDocument();
+    expect(screen.getByText("· 0.46")).toBeInTheDocument();
+  });
+
+  it("shows a friendly message when the search service fails", async () => {
+    mocks.searchPublishedArticles.mockRejectedValue(new Error("service down"));
+
+    await renderContent("runtime");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Search is temporarily unavailable",
+    );
+    expect(screen.queryByText(/articles matching/)).not.toBeInTheDocument();
   });
 
   it("uses singular wording for one result", async () => {
