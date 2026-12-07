@@ -38,6 +38,7 @@ vi.mock("next/cache", () => ({ cacheLife: mocks.cacheLife }));
 describe("blog data access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.SEARCH_MIN_SIMILARITY;
     process.env.OPENROUTER_API_KEY = "test-key";
     process.env.OPENROUTER_EMBEDDING_MODEL = "test-embedding-model";
     mocks.articleFindMany.mockResolvedValue([]);
@@ -135,14 +136,45 @@ describe("blog data access", () => {
         model: "test-embedding-model",
       });
       expect(mocks.queryRaw).toHaveBeenCalledOnce();
-      const [strings, vector, model, dimensions] =
+      const [strings, vector, query, model, dimensions, minSimilarity, limit] =
         mocks.queryRaw.mock.calls[0]!;
-      expect(Array.from(strings as string[]).join(" ")).toContain(
-        "WHERE articles.status = 'published'",
-      );
+      const sql = Array.from(strings as string[]).join(" ");
+      expect(sql).toContain("WHERE articles.status = 'published'");
+      expect(sql).toContain("WHERE similarity >=");
+      expect(sql).toContain("ORDER BY similarity DESC");
+      expect(sql).toContain("LIMIT");
       expect(vector).toBe("[0.25,-0.5]");
+      expect(query).toBe("runtime updates");
       expect(model).toBe("test-embedding-model");
       expect(dimensions).toBe(2);
+      expect(minSimilarity).toBe(0.1);
+      expect(limit).toBe(5);
+    });
+
+    it("accepts keyword matches even when similarity is below the cutoff", async () => {
+      await searchPublishedArticles("develop");
+
+      const [strings, , query] = mocks.queryRaw.mock.calls[0]!;
+      const sql = Array.from(strings as string[]).join(" ");
+      expect(sql).toContain("websearch_to_tsquery");
+      expect(sql).toContain("OR keyword_rank >= 0.01");
+      expect(query).toBe("develop");
+    });
+
+    it("uses the configured minimum similarity", async () => {
+      process.env.SEARCH_MIN_SIMILARITY = "0.4";
+
+      await searchPublishedArticles("runtime");
+
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.4);
+    });
+
+    it("falls back to the default similarity for invalid configuration", async () => {
+      process.env.SEARCH_MIN_SIMILARITY = "not-a-number";
+
+      await searchPublishedArticles("runtime");
+
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.1);
     });
   });
 

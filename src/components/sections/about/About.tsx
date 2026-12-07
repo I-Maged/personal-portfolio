@@ -1,3 +1,4 @@
+import Tag from "@/components/ui/Tag";
 import styles from "./About.module.css";
 
 const timelines = [
@@ -13,6 +14,7 @@ export default function About() {
   return (
     <section className="rn-section-gap section-separator">
       <div className="section-title center-align">
+        <Tag>Get to know me</Tag>
         <h2 className="title">About Me</h2>
       </div>
       <div className={styles["about-text"]}>

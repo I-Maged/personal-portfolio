@@ -54,6 +54,23 @@ export type SemanticSearchResult = {
   similarity: number;
 };
 
+const DEFAULT_MIN_SIMILARITY = 0.1;
+const SEARCH_RESULT_LIMIT = 5;
+
+function readMinSimilarity(): number {
+  const configured = process.env.SEARCH_MIN_SIMILARITY;
+  if (configured === undefined || configured.trim() === "") {
+    return DEFAULT_MIN_SIMILARITY;
+  }
+
+  const value = Number(configured);
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    return DEFAULT_MIN_SIMILARITY;
+  }
+
+  return value;
+}
+
 export async function searchPublishedArticles(query: string) {
   const normalizedQuery = query.trim();
   if (!normalizedQuery) {
@@ -73,25 +90,36 @@ export async function searchPublishedArticles(query: string) {
 
   const embedding = await generateEmbedding(normalizedQuery, { apiKey, model });
   const vector = serializeEmbedding(embedding);
+  const minSimilarity = readMinSimilarity();
 
   return prisma.$queryRaw<SemanticSearchResult[]>`
-    SELECT
-      articles.id,
-      articles.slug,
-      articles.title,
-      articles.summary,
-      articles.published_at,
-      1 - (article_embeddings.embedding <=> ${vector}::extensions.vector) AS similarity
-    FROM public.articles AS articles
-    INNER JOIN public.article_embeddings AS article_embeddings
-      ON article_embeddings.article_id = articles.id
-    WHERE articles.status = 'published'
-      AND articles.published_at IS NOT NULL
-      AND article_embeddings.embedding_model = ${model}
-      AND article_embeddings.dimensions = ${embedding.length}
-      AND article_embeddings.embedding IS NOT NULL
-    ORDER BY article_embeddings.embedding <=> ${vector}::extensions.vector
-    LIMIT 10
+    WITH matches AS (
+      SELECT
+        articles.id,
+        articles.slug,
+        articles.title,
+        articles.summary,
+        articles.published_at,
+        1 - (article_embeddings.embedding <=> ${vector}::extensions.vector) AS similarity,
+        ts_rank(
+          to_tsvector('english', articles.title || ' ' || articles.summary),
+          websearch_to_tsquery('english', ${normalizedQuery})
+        ) AS keyword_rank
+      FROM public.articles AS articles
+      INNER JOIN public.article_embeddings AS article_embeddings
+        ON article_embeddings.article_id = articles.id
+      WHERE articles.status = 'published'
+        AND articles.published_at IS NOT NULL
+        AND article_embeddings.embedding_model = ${model}
+        AND article_embeddings.dimensions = ${embedding.length}
+        AND article_embeddings.embedding IS NOT NULL
+    )
+    SELECT id, slug, title, summary, published_at, similarity
+    FROM matches
+    WHERE similarity >= ${minSimilarity}
+      OR keyword_rank >= 0.01
+    ORDER BY similarity DESC
+    LIMIT ${SEARCH_RESULT_LIMIT}
   `;
 }
 

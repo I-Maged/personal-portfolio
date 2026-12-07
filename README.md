@@ -32,18 +32,19 @@ the journal at `/blog`, and the private review page at `/admin`.
 
 ## Environment variables
 
-| Variable                               | Purpose                                                                                                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                         | Server-only Postgres connection for the Prisma runtime. Use a database role with the privileges needed by the app; the runtime must be able to manage drafts despite table RLS. |
-| `DIRECT_URL`                           | Direct Postgres connection used by Prisma migrations.                                                                                                                           |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase project URL used for Auth.                                                                                                                                             |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key used by the server-side Auth client. Never put a secret/service-role key in a `NEXT_PUBLIC_` variable.                                                 |
-| `ADMIN_EMAIL`                          | The single email address allowed into `/admin`. Create its Supabase Auth user separately.                                                                                       |
-| `CRON_SECRET`                          | Random secret used to authenticate the scheduled generation route. Configure the same value in Vercel.                                                                          |
-| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key.                                                                                                                                                 |
-| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles. Choose a currently available model in your OpenRouter account.                                                                    |
-| `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used for new articles and semantic search. Keep this stable unless you plan to re-embed existing articles.                                                      |
-| `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` to generate articles. Defaults to `false` as OpenRouter's web-search plugin may be billed separately from model usage.                                           |
+| Variable                               | Purpose                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                         | Server-only Postgres connection for the Prisma runtime. Use a database role with the privileges needed by the app; the runtime must be able to manage drafts despite table RLS.                 |
+| `DIRECT_URL`                           | Direct Postgres connection used by Prisma migrations.                                                                                                                                           |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase project URL used for Auth.                                                                                                                                                             |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key used by the server-side Auth client. Never put a secret/service-role key in a `NEXT_PUBLIC_` variable.                                                                 |
+| `ADMIN_EMAIL`                          | The single email address allowed into `/admin`. Create its Supabase Auth user separately.                                                                                                       |
+| `CRON_SECRET`                          | Random secret used to authenticate the scheduled generation route. Configure the same value in Vercel.                                                                                          |
+| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key.                                                                                                                                                                 |
+| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles. Choose a currently available model in your OpenRouter account.                                                                                    |
+| `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used for new articles and semantic search. Keep this stable unless you plan to re-embed existing articles.                                                                      |
+| `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` to generate articles. Defaults to `false` as OpenRouter's web-search plugin may be billed separately from model usage.                                                           |
+| `SEARCH_MIN_SIMILARITY`                | Optional cosine-similarity cutoff for semantic search, from `0` to `1`. Defaults to `0.1`; exact keyword matches are accepted regardless of this score. Tune when changing the embedding model. |
 
 Use the Supabase database connection settings appropriate for your deployment:
 the application uses a small server-side connection pool, while migrations
@@ -62,6 +63,9 @@ OpenRouter secrets server-side.
   `ADMIN_EMAIL`. Review sources and content before publishing or archiving.
 - Public listing, article pages, and semantic search include published articles
   only. Publishing is blocked if the article has no stored embedding.
+- Search shows at most five results. Articles are included when either their
+  embedding similarity clears the configured cutoff or their title/summary
+  matches the query as keywords, so unrelated queries return no matches.
 
 The search plugin is a separate potential cost even when using a free chat
 model. Keep `OPENROUTER_ENABLE_WEB_SEARCH=false` until you have checked
