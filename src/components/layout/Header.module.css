@@ -187,17 +187,12 @@
 }
 
 @media (max-width: 767px) {
-  .header-cta {
+  /* .header-cta {
     padding: 10px 16px;
     font-size: 12px;
-  }
+  } */
   .header-actions {
     gap: 10px;
-  }
-
-  .header-cta {
-    padding: 9px 13px;
-    font-size: 11px;
   }
 }
 

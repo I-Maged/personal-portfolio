@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ArticleCard from "@/components/blog/ArticleCard";
+import ArticleListSkeleton from "@/components/blog/ArticleListSkeleton";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
 import { listPublishedArticles } from "@/lib/blog/data";
+import Tag from "@/components/ui/Tag";
+import Heading from "@/components/ui/Heading";
 import styles from "./blog.module.css";
 
 export const metadata: Metadata = {
@@ -14,10 +17,10 @@ export const metadata: Metadata = {
 export default function BlogPage() {
   return (
     <section className={styles.page} aria-labelledby="blog-title">
-      <p className={styles.eyebrow}>The tech journal</p>
-      <h1 className={styles.heading} id="blog-title">
-        Ideas and updates worth your time.
-      </h1>
+      <div className="section-title center-align">
+        <Tag>The tech journal</Tag>
+        <Heading>Ideas and updates worth your time.</Heading>
+      </div>
       <p className={styles.intro}>
         Concise, research-backed notes on technology and the changes shaping how
         we build software.
@@ -26,7 +29,7 @@ export default function BlogPage() {
         <BlogSearchForm />
       </div>
       <Suspense
-        fallback={<p className={styles.intro}>Loading published articles…</p>}
+        fallback={<ArticleListSkeleton label="Loading published articles…" />}
       >
         <PublishedArticles />
       </Suspense>

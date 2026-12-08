@@ -1,13 +1,14 @@
 import ContactForm from "@/components/contact/ContactForm";
+import Tag from "@/components/ui/Tag";
+import Heading from "@/components/ui/Heading";
 import { sendContactEmail } from "./actions";
-import styles from "./contact.module.css";
 
 export default function page() {
   return (
-    <div className={styles.contactPage}>
-      <div className={styles.contactHeading}>
-        <p>Get in touch</p>
-        <h2>Let&apos;s make something great</h2>
+    <div>
+      <div className="section-title center-align">
+        <Tag>Get in touch</Tag>
+        <Heading>Let&apos;s make something great</Heading>
       </div>
       <ContactForm action={sendContactEmail} />
     </div>

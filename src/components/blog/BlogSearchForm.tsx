@@ -24,8 +24,9 @@ export default function BlogSearchForm({
           maxLength={300}
           placeholder="Try “AI coding tools”"
         />
+
         <button className="rn-btn" type="submit">
-          Search articles
+          Search articles ↗
         </button>
       </div>
     </form>

@@ -1,26 +1,5 @@
-.page {
-  width: 100%;
-  padding: 100px 0 50px 0;
-}
-
-.eyebrow {
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.heading {
-  margin-top: 12px;
-  font-family: var(--font-secondary);
-  font-size: clamp(24px, 7vw, 68px);
-  line-height: 1.08;
-}
-
 .intro {
-  max-width: 660px;
-  margin-top: 18px;
+  text-align: center;
   color: var(--color-body);
   font-size: 18px;
   line-height: 1.65;
@@ -38,9 +17,9 @@
 }
 
 .result {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
+  grid-template-rows: 1fr auto;
   gap: 10px;
 }
 
@@ -53,6 +32,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .score {
@@ -105,11 +85,5 @@
 @media (max-width: 760px) {
   .articleGrid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 480px) {
-  .page {
-    width: min(100% - 28px, 1120px);
   }
 }

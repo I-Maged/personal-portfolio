@@ -1,5 +1,6 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import Container from "@/components/ui/Container";
 
 import { DM_Sans, Space_Grotesk } from "next/font/google";
 import type { Metadata } from "next";
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <Header />
-        <main className="container">{children}</main>
+        <Container>{children}</Container>
         <Footer />
       </body>
     </html>

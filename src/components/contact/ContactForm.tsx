@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import styles from "./ContactForm.module.css";
-import Field from "./Field";
+import Field from "../ui/Field";
 import Button from "../ui/Button";
 
 export type ContactState = {

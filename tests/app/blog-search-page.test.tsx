@@ -165,5 +165,9 @@ describe("BlogSearchPage", () => {
     expect(fallback.type).toBeInstanceOf(Function);
     const rendered = render(fallback);
     expect(rendered.getByText("Loading search…")).toBeInTheDocument();
+    expect(rendered.container.querySelectorAll(".card")).toHaveLength(5);
+    expect(rendered.container.querySelectorAll(".relevanceBar")).toHaveLength(
+      5,
+    );
   });
 });

@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import ArticleCard from "@/components/blog/ArticleCard";
+import ArticleListSkeleton from "@/components/blog/ArticleListSkeleton";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
 import { searchPublishedArticles } from "@/lib/blog/data";
 import { formatSimilarityScore, getRelevanceLabel } from "@/lib/blog/relevance";
 import styles from "../blog.module.css";
+import Tag from "@/components/ui/Tag";
+import Heading from "@/components/ui/Heading";
 
 type SearchPageProps = {
   searchParams: Promise<{ q?: string | string[] }>;
@@ -26,11 +29,11 @@ export default function BlogSearchPage({ searchParams }: SearchPageProps) {
 
 function SearchPageFallback() {
   return (
-    <section className={styles.page} aria-labelledby="search-title">
-      <p className={styles.eyebrow}>Semantic search</p>
-      <h1 className={styles.heading} id="search-title">
-        Find the idea you have in mind.
-      </h1>
+    <section aria-labelledby="search-title">
+      <div className="section-title center-align">
+        <Tag>Semantic search</Tag>
+        <Heading>Find the idea you have in mind.</Heading>
+      </div>
       <p className={styles.intro}>
         Search by topic or concept. Results are matched by meaning across
         published articles.
@@ -38,9 +41,7 @@ function SearchPageFallback() {
       <div className={styles.search}>
         <BlogSearchForm />
       </div>
-      <p className={styles.intro} aria-live="polite">
-        Loading search…
-      </p>
+      <ArticleListSkeleton count={5} label="Loading search…" showRelevance />
     </section>
   );
 }
@@ -61,11 +62,11 @@ async function BlogSearchContent({ searchParams }: SearchPageProps) {
   }
 
   return (
-    <section className={styles.page} aria-labelledby="search-title">
-      <p className={styles.eyebrow}>Semantic search</p>
-      <h1 className={styles.heading} id="search-title">
-        Find the idea you have in mind.
-      </h1>
+    <section aria-labelledby="search-title">
+      <div className="section-title center-align">
+        <Tag>Semantic search</Tag>
+        <Heading>Find the idea you have in mind.</Heading>
+      </div>
       <p className={styles.intro}>
         Search by topic or concept. Results are matched by meaning across
         published articles.
