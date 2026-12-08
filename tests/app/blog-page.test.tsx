@@ -97,4 +97,18 @@ describe("BlogPage", () => {
       screen.getByText(/New technology stories are researched daily/),
     ).toBeInTheDocument();
   });
+
+  it("provides a card skeleton fallback while articles load", () => {
+    const tree = BlogPage() as ReactElement<{ children: ReactNode }>;
+    const suspense = Children.toArray(tree.props.children).find(
+      (child) => isValidElement(child) && child.type === Suspense,
+    ) as ReactElement<{ fallback: ReactElement }>;
+
+    const rendered = render(suspense.props.fallback);
+
+    expect(rendered.getByRole("status")).toHaveTextContent(
+      "Loading published articles…",
+    );
+    expect(rendered.container.querySelectorAll(".card")).toHaveLength(4);
+  });
 });

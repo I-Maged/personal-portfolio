@@ -2,7 +2,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
-  max-width: 900px;
 
   gap: 15px;
   padding: 20px;

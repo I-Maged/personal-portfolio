@@ -47,7 +47,7 @@ const services: {
 export default function Services() {
   return (
     <section className="rn-section-gap section-separator" id="features">
-      <div className="section-title left-align">
+      <div className="section-title center-align">
         <Tag>Services</Tag>
         <h2 className="title">What I Do</h2>
       </div>
