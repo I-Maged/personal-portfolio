@@ -10,6 +10,8 @@ import { SiPostgresql } from "react-icons/si";
 import { SiPrisma } from "react-icons/si";
 import { FaGitAlt } from "react-icons/fa";
 import { FaGithub } from "react-icons/fa";
+import { FaDocker } from "react-icons/fa";
+import { TbBrandSentry } from "react-icons/tb";
 
 export default function Skills() {
   return (
@@ -49,8 +51,19 @@ export default function Skills() {
       />
       <SiPrisma
         className={`${styles["icon"]}`}
-        color="#2D3748"
+        color="#01D7E4"
         title="Prisma"
+      />
+
+      <FaDocker
+        className={`${styles["icon"]}`}
+        color="#1D63ED"
+        title="Docker"
+      />
+      <TbBrandSentry
+        className={`${styles["icon"]}`}
+        color="#F757B6"
+        title="Sentry"
       />
       <FaGitAlt className={`${styles["icon"]}`} color="#F1502F" title="Git" />
       <FaGithub
