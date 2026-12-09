@@ -1,11 +1,12 @@
 .navLinks {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 25px;
 }
 
 .navLinks a {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -22,14 +23,14 @@
   color: var(--color-primary);
 }
 
-@media (max-width: 980px) {
+/* @media (max-width: 980px) {
   .navLinks {
     gap: 14px;
   }
   .navLinks a {
     font-size: 10px;
   }
-}
+} */
 
 @media (max-width: 760px) {
   .navLinks {
