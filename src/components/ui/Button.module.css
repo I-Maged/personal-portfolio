@@ -6,9 +6,11 @@
   padding: 12px 18px;
   border: 0;
   border-radius: 6px;
-  background: var(--bg-page);
+
+  background-color: var(--color-button);
   box-shadow: var(--shadow-1);
-  color: var(--color-primary);
+  color: var(--color-white);
+
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;

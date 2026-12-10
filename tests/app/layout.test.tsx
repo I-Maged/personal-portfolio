@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import RootLayout, { metadata } from "@/app/layout";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import Container from "@/components/ui/Container";
 
 vi.mock("next/font/google", () => ({
   DM_Sans: vi.fn(() => ({ variable: "--font-dm-sans" })),
@@ -41,8 +42,7 @@ describe("RootLayout", () => {
 
     expect(header.type).toBe(Header);
     expect(footer.type).toBe(Footer);
-    expect(main.type).toBe("main");
-    expect(main.props.className).toBe("container");
+    expect(main.type).toBe(Container);
     expect(main.props.children).toBe(children);
   });
 });

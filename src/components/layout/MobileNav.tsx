@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { links } from "@/lib/links";
 
 import Brand from "./Brand";
+import SocialRow from "../ui/SocialRow";
 import { IoCloseCircleOutline } from "react-icons/io5";
-import { FaGithub, FaLinkedin } from "react-icons/fa";
 
 import styles from "./MobileNav.module.css";
 
@@ -18,9 +18,10 @@ export default function MobileNav({
   isDrawerOpen,
   setIsDrawerOpen,
 }: DrawerProps) {
-  if (!isDrawerOpen) return null;
   const pathname = usePathname();
   const isActive = pathname;
+
+  if (!isDrawerOpen) return null;
 
   return (
     <>
@@ -65,29 +66,9 @@ export default function MobileNav({
             </Link>
           ))}
         </ul>
-        <div className={styles["mobile-drawer-social"]}>
-          <span className={styles["social-label"]}>FIND ME HERE</span>
-          <div className="social-row">
-            <Link
-              href="https://github.com/I-Maged"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FaGithub
-                size={32}
-                color="#2EA043"
-                title="GitHub"
-                className={styles["icon-tile"]}
-              />
-            </Link>
-            <FaLinkedin
-              size={32}
-              color="#0A66C2"
-              title="LinkedIn"
-              className={styles["icon-tile"]}
-            />
-          </div>
-        </div>
+        {/* <div className={styles["mobile-drawer-footer"]}> */}
+        <SocialRow />
+        {/* </div> */}
       </aside>
     </>
   );

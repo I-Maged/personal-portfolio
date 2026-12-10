@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import Field from "@/components/contact/Field";
+import Field from "@/components/ui/Field";
 
 describe("Field", () => {
   it("associates its label with the child input", () => {

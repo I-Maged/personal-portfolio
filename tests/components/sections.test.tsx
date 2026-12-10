@@ -39,7 +39,7 @@ describe("HeroCopy", () => {
     expect(
       screen.getByRole("link", { name: "Say Hello ↗" }),
     ).toBeInTheDocument();
-    expect(container.querySelectorAll("svg")).toHaveLength(12);
+    expect(container.querySelectorAll("svg")).toHaveLength(14);
   });
 });
 
@@ -84,9 +84,9 @@ describe("portrait components", () => {
 });
 
 describe("Skills", () => {
-  it("shows twelve technology icons", () => {
+  it("shows fourteen technology icons", () => {
     const { container } = render(<Skills />);
-    expect(container.querySelectorAll("svg")).toHaveLength(12);
+    expect(container.querySelectorAll("svg")).toHaveLength(14);
   });
 });
 

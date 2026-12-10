@@ -1,0 +1,10 @@
+.intro {
+  text-align: center;
+  color: var(--color-body);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.search {
+  margin-top: 32px;
+}
