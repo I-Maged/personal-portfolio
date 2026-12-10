@@ -3,6 +3,10 @@ import { cacheLife } from "next/cache";
 import { generateEmbedding } from "@/lib/openrouter";
 import { prisma } from "@/lib/prisma";
 import { serializeEmbedding } from "@/lib/blog/storage";
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  SEARCH_RESULT_LIMIT,
+} from "@/lib/blog/search-query";
 
 export async function listPublishedArticles() {
   return prisma.article.findMany({
@@ -55,7 +59,6 @@ export type SemanticSearchResult = {
 };
 
 const DEFAULT_MIN_SIMILARITY = 0.1;
-const SEARCH_RESULT_LIMIT = 5;
 
 function readMinSimilarity(): number {
   const configured = process.env.SEARCH_MIN_SIMILARITY;
@@ -76,8 +79,10 @@ export async function searchPublishedArticles(query: string) {
   if (!normalizedQuery) {
     return [];
   }
-  if (normalizedQuery.length > 300) {
-    throw new Error("Search query must be 300 characters or fewer");
+  if (normalizedQuery.length > MAX_SEARCH_QUERY_LENGTH) {
+    throw new Error(
+      `Search query must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer`,
+    );
   }
 
   const apiKey = process.env.OPENROUTER_API_KEY;

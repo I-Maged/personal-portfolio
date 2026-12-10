@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import ArticleCard from "@/components/blog/ArticleCard";
 import ArticleListSkeleton from "@/components/blog/ArticleListSkeleton";
+import { BLOG_PAGE } from "@/components/blog/blogCopy";
+import BlogPageShell from "@/components/blog/BlogPageShell";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
 import { listPublishedArticles } from "@/lib/blog/data";
-import Tag from "@/components/ui/Tag";
-import Heading from "@/components/ui/Heading";
 import styles from "./blog.module.css";
 
 export const metadata: Metadata = {
@@ -16,24 +16,19 @@ export const metadata: Metadata = {
 
 export default function BlogPage() {
   return (
-    <section className={styles.page} aria-labelledby="blog-title">
-      <div className="section-title center-align">
-        <Tag>The tech journal</Tag>
-        <Heading>Ideas and updates worth your time.</Heading>
-      </div>
-      <p className={styles.intro}>
-        Concise, research-backed notes on technology and the changes shaping how
-        we build software.
-      </p>
-      <div className={styles.search}>
-        <BlogSearchForm />
-      </div>
+    <BlogPageShell
+      id="blog-title"
+      tag={BLOG_PAGE.tag}
+      title={BLOG_PAGE.title}
+      intro={BLOG_PAGE.intro}
+      searchForm={<BlogSearchForm />}
+    >
       <Suspense
         fallback={<ArticleListSkeleton label="Loading published articles…" />}
       >
         <PublishedArticles />
       </Suspense>
-    </section>
+    </BlogPageShell>
   );
 }
 

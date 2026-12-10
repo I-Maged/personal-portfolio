@@ -1,3 +1,6 @@
+import { MAX_SEARCH_QUERY_LENGTH } from "@/lib/blog/search-query";
+import Button from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
 import styles from "./BlogSearchForm.module.css";
 
 type BlogSearchFormProps = {
@@ -14,21 +17,22 @@ export default function BlogSearchForm({
       role="search"
       className={styles.form}
     >
-      <label htmlFor="blog-search-query">Search the journal</label>
-      <div className={styles.controls}>
-        <input
-          id="blog-search-query"
-          type="search"
-          name="q"
-          defaultValue={initialQuery}
-          maxLength={300}
-          placeholder="Try “AI coding tools”"
-        />
+      <Field label="Search the journal" htmlFor="blog-search-query">
+        <div className={styles.controls}>
+          <input
+            id="blog-search-query"
+            type="search"
+            name="q"
+            defaultValue={initialQuery}
+            maxLength={MAX_SEARCH_QUERY_LENGTH}
+            placeholder="Try “AI coding tools”"
+          />
 
-        <button className="rn-btn" type="submit">
-          Search articles ↗
-        </button>
-      </div>
+          <Button type="submit" className={styles.submit}>
+            Search articles <span aria-hidden="true">↗</span>
+          </Button>
+        </div>
+      </Field>
     </form>
   );
 }

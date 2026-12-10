@@ -1,4 +1,10 @@
-import { type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  Suspense,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import BlogSearchPage, { metadata } from "@/app/blog/search/page";
@@ -11,11 +17,28 @@ vi.mock("@/lib/blog/data", () => ({
 type SearchParams = Promise<{ q?: string | string[] }>;
 type SearchProps = { searchParams: SearchParams };
 
+type SuspenseElement = ReactElement<{
+  children: ReactElement<SearchProps>;
+  fallback: ReactNode;
+}>;
+
+function findSuspense(node: ReactNode): SuspenseElement | null {
+  if (!isValidElement(node)) return null;
+  if (node.type === Suspense) return node as SuspenseElement;
+
+  for (const child of Children.toArray(
+    (node.props as { children?: ReactNode }).children,
+  )) {
+    const found: SuspenseElement | null = findSuspense(child);
+    if (found) return found;
+  }
+  return null;
+}
+
 function suspenseFor(searchParams: SearchParams) {
-  return BlogSearchPage({ searchParams }) as ReactElement<{
-    children: ReactElement<SearchProps>;
-    fallback: ReactNode;
-  }>;
+  const suspense = findSuspense(BlogSearchPage({ searchParams }));
+  if (!suspense) throw new Error("Suspense boundary not found");
+  return suspense;
 }
 
 async function renderContent(q?: string | string[]) {

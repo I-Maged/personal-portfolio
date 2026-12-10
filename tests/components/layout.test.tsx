@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Brand from "@/components/layout/Brand";
 import NavLinks from "@/components/layout/NavLinks";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { links } from "@/lib/links";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 
@@ -22,32 +23,30 @@ describe("NavLinks", () => {
 
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Blog" })).toHaveAttribute(
-      "href",
-      "/blog",
-    );
-    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
-      "href",
-      "/contact",
-    );
-    expect(screen.getByRole("link", { name: "Features" })).toHaveAttribute(
-      "href",
-      "#features",
-    );
-    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(screen.getAllByRole("link")).toHaveLength(links.length);
+    links.forEach((link) => {
+      expect(screen.getByRole("link", { name: link.label })).toHaveAttribute(
+        "href",
+        link.href,
+      );
+    });
   });
 });
 
 describe("Header", () => {
   function drawer() {
-    // The drawer is aria-hidden while closed, so it is not in the a11y tree.
-    return document.getElementById("mobileDrawer")!;
+    return document.getElementById("mobileDrawer");
+  }
+
+  function overlay() {
+    return document.getElementById("mobileOverlay");
   }
 
   it("starts with a closed mobile drawer and a contact CTA", () => {
     render(<Header />);
 
-    expect(drawer()).toHaveAttribute("aria-hidden", "true");
+    expect(drawer()).toBeNull();
+    expect(overlay()).toBeNull();
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -59,30 +58,30 @@ describe("Header", () => {
   });
 
   it("opens and closes the drawer with the toggle buttons", () => {
-    const { container } = render(<Header />);
+    render(<Header />);
+    const toggle = screen.getByRole("button", { name: "Open menu" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(drawer()).toHaveAttribute("aria-hidden", "false");
-    expect(container.querySelector("#mobileOverlay")).toHaveAttribute(
-      "aria-hidden",
-      "false",
-    );
+    expect(overlay()).toHaveAttribute("aria-hidden", "false");
 
     fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
-    expect(drawer()).toHaveAttribute("aria-hidden", "true");
+    expect(drawer()).toBeNull();
+    expect(overlay()).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("closes the drawer when the overlay or a mobile link is used", () => {
-    const { container } = render(<Header />);
-    const overlay = container.querySelector("#mobileOverlay")!;
+    render(<Header />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.click(overlay);
-    expect(drawer()).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(overlay()!);
+    expect(drawer()).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
-    expect(drawer()).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(within(drawer()!).getByRole("link", { name: "Home" }));
+    expect(drawer()).toBeNull();
   });
 });
 

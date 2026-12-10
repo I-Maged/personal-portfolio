@@ -1,4 +1,6 @@
 import { cacheLife } from "next/cache";
+
+import SocialRow from "../ui/SocialRow";
 import styles from "./Footer.module.css";
 
 async function getCurrentYear(): Promise<number> {
@@ -12,7 +14,8 @@ export default async function Footer() {
 
   return (
     <footer className={styles["site-footer"]}>
-      © {currentYear} Maged Hanafy. Crafted with care. <span>♥</span>
+      <SocialRow />© {currentYear} Maged Hanafy. Crafted with care.{" "}
+      <span>♥</span>
     </footer>
   );
 }

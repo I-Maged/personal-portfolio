@@ -3,9 +3,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { getPublishedArticle } from "@/lib/blog/data";
+import ArticleContent from "@/components/blog/ArticleContent";
+import Tag from "@/components/ui/Tag";
 import styles from "./article.module.css";
 
 type ArticlePageProps = {
@@ -56,9 +56,9 @@ async function ArticlePageContent({ params }: ArticlePageProps) {
   return (
     <article className={styles.page}>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href="/blog">Tech Journal</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{article.title}</span>
+        <Link href="/blog">
+          <Tag>Tech Journal</Tag>
+        </Link>
       </nav>
       <p className={styles.meta}>
         <time dateTime={publishedAt.toISOString()}>
@@ -69,20 +69,7 @@ async function ArticlePageContent({ params }: ArticlePageProps) {
       </p>
       <h1 className={styles.title}>{article.title}</h1>
       <p className={styles.summary}>{article.summary}</p>
-      <div className={styles.content}>
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            a: ({ href, children }) => (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ),
-          }}
-        >
-          {article.content}
-        </ReactMarkdown>
-      </div>
+      <ArticleContent content={article.content} />
       {article.sources.length > 0 ? (
         <section className={styles.sources} aria-labelledby="sources-heading">
           <h2 id="sources-heading">Sources</h2>

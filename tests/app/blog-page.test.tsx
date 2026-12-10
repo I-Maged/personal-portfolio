@@ -14,11 +14,27 @@ vi.mock("@/lib/blog/data", () => ({
   listPublishedArticles: mocks.listPublishedArticles,
 }));
 
+type SuspenseElement = ReactElement<{
+  children: ReactElement;
+  fallback: ReactElement;
+}>;
+
+function findSuspense(node: ReactNode): SuspenseElement | null {
+  if (!isValidElement(node)) return null;
+  if (node.type === Suspense) return node as SuspenseElement;
+
+  for (const child of Children.toArray(
+    (node.props as { children?: ReactNode }).children,
+  )) {
+    const found: SuspenseElement | null = findSuspense(child);
+    if (found) return found;
+  }
+  return null;
+}
+
 async function renderPublishedArticles() {
-  const tree = BlogPage() as ReactElement<{ children: ReactNode }>;
-  const suspense = Children.toArray(tree.props.children).find(
-    (child) => isValidElement(child) && child.type === Suspense,
-  ) as ReactElement<{ children: ReactElement }>;
+  const suspense = findSuspense(BlogPage());
+  if (!suspense) throw new Error("Suspense boundary not found");
   const component = suspense.props.children.type as () => Promise<ReactNode>;
   const node = await component();
   return render(node as ReactElement);
@@ -99,10 +115,8 @@ describe("BlogPage", () => {
   });
 
   it("provides a card skeleton fallback while articles load", () => {
-    const tree = BlogPage() as ReactElement<{ children: ReactNode }>;
-    const suspense = Children.toArray(tree.props.children).find(
-      (child) => isValidElement(child) && child.type === Suspense,
-    ) as ReactElement<{ fallback: ReactElement }>;
+    const suspense = findSuspense(BlogPage());
+    if (!suspense) throw new Error("Suspense boundary not found");
 
     const rendered = render(suspense.props.fallback);
 

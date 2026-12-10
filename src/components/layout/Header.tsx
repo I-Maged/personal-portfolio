@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Suspense } from "react";
 
 import NavLinks from "./NavLinks";
 import Brand from "./Brand";
@@ -20,7 +21,9 @@ export default function Header() {
         <div className={styles["header-inner"]}>
           <Brand />
 
-          <NavLinks />
+          <Suspense>
+            <NavLinks />
+          </Suspense>
 
           <div className={styles["header-actions"]}>
             <Button href="/contact">Let&apos;s Talk ↗</Button>
@@ -31,7 +34,7 @@ export default function Header() {
               id="mobileMenuOpen"
               aria-label="Open menu"
               onClick={() => setIsDrawerOpen(true)}
-              aria-expanded="false"
+              aria-expanded={isDrawerOpen}
               aria-controls="mobileDrawer"
             >
               <RxHamburgerMenu size={22} />
@@ -40,10 +43,12 @@ export default function Header() {
         </div>
       </header>
 
-      <MobileNav
-        isDrawerOpen={isDrawerOpen}
-        setIsDrawerOpen={setIsDrawerOpen}
-      />
+      <Suspense>
+        <MobileNav
+          isDrawerOpen={isDrawerOpen}
+          setIsDrawerOpen={setIsDrawerOpen}
+        />
+      </Suspense>
     </>
   );
 }

@@ -1,22 +1,18 @@
 import ArticleListSkeleton from "@/components/blog/ArticleListSkeleton";
+import { BLOG_PAGE } from "@/components/blog/blogCopy";
+import BlogPageShell from "@/components/blog/BlogPageShell";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
-import styles from "./blog.module.css";
 
 export default function Loading() {
   return (
-    <section className={styles.page} aria-labelledby="blog-title">
-      <p className={styles.eyebrow}>The tech journal</p>
-      <h1 className={styles.heading} id="blog-title">
-        Ideas and updates worth your time.
-      </h1>
-      <p className={styles.intro}>
-        Concise, research-backed notes on technology and the changes shaping how
-        we build software.
-      </p>
-      <div className={styles.search}>
-        <BlogSearchForm />
-      </div>
+    <BlogPageShell
+      id="blog-title"
+      tag={BLOG_PAGE.tag}
+      title={BLOG_PAGE.title}
+      intro={BLOG_PAGE.intro}
+      searchForm={<BlogSearchForm />}
+    >
       <ArticleListSkeleton label="Loading articles…" />
-    </section>
+    </BlogPageShell>
   );
 }
