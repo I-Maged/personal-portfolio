@@ -1,0 +1,27 @@
+.page {
+  margin-top: 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+.page h1 {
+  font:
+    700 clamp(24px, 7vw, 48px) / 1.18 var(--font-secondary),
+    sans-serif;
+  color: var(--color-white);
+  margin: 18px 0;
+  letter-spacing: 1px;
+}
+.page h1 span {
+  color: var(--color-primary);
+}
+
+.page p {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--color-heading);
+}
