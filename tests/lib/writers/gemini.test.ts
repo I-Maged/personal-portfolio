@@ -72,7 +72,14 @@ describe("generateGeminiArticleDraft", () => {
     expect(prompt).toContain(writerInput.source.feedName);
     expect(prompt).toContain(writerInput.source.publishedAt);
     expect(prompt).toContain(writerInput.topic);
+    expect(prompt).toContain("developer audience");
+    expect(prompt).toContain(
+      "practical consequence for people building software",
+    );
     expect(body.systemInstruction.parts[0].text).toContain("untrusted data");
+    expect(body.systemInstruction.parts[0].text).toContain(
+      "practical consequence for people building software",
+    );
     expect(JSON.stringify(body.contents)).not.toContain('"role":"system"');
   });
 

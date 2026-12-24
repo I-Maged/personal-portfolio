@@ -4,6 +4,10 @@ import type { EmbeddingResult } from "@/lib/embeddings/provider";
 type ClaimedRun = { id: string };
 type GeneratedArticle = { id: string; slug: string; title: string };
 
+export type ArticleWriteResult =
+  | { status: "written"; draft: ArticleDraft }
+  | { status: "skipped"; reason: string };
+
 export type PersistDraftInput = {
   runId: string;
   runDate: Date;
@@ -14,14 +18,16 @@ export type PersistDraftInput = {
 
 export type GenerationDependencies = {
   claimRun: (runDate: Date) => Promise<ClaimedRun | null>;
-  writeArticle: () => Promise<ArticleDraft>;
+  writeArticle: () => Promise<ArticleWriteResult>;
   embed: (text: string) => Promise<EmbeddingResult>;
   persistDraft: (input: PersistDraftInput) => Promise<GeneratedArticle>;
+  markSkipped: (runId: string, reason: string) => Promise<void>;
   markFailed: (runId: string, error: unknown) => Promise<void>;
 };
 
 export type GenerationResult =
-  { status: "skipped" } | { status: "completed"; article: GeneratedArticle };
+  | { status: "skipped"; reason?: string }
+  | { status: "completed"; article: GeneratedArticle };
 
 function getRunDate(now: Date): Date {
   if (Number.isNaN(now.getTime())) {
@@ -44,7 +50,13 @@ export async function generateScheduledArticle(
   }
 
   try {
-    const draft = await dependencies.writeArticle();
+    const writeResult = await dependencies.writeArticle();
+    if (writeResult.status === "skipped") {
+      await dependencies.markSkipped(run.id, writeResult.reason);
+      return { status: "skipped", reason: writeResult.reason };
+    }
+
+    const draft = writeResult.draft;
     const { embedding, model } = await dependencies.embed(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );

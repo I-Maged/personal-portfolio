@@ -1,14 +1,27 @@
 import "server-only";
-import type { ArticleDraft } from "@/lib/blog/article";
+import type { ArticleWriteResult } from "@/lib/blog/generation-workflow";
 import { collectDailySource } from "@/lib/feeds/collect";
 import { resolveFeedSources } from "@/lib/feeds/sources";
 import { prisma } from "@/lib/prisma";
-import { generateArticleDraft } from "@/lib/writers/provider";
+import {
+  generateArticleDraft,
+  selectRelevantCandidates,
+} from "@/lib/writers/provider";
 
-export async function writeDailyArticleFromFeeds(): Promise<ArticleDraft> {
+function formatSkipped(
+  skipped: Array<{ item: { url: string }; reason: string }>,
+): string {
+  return (
+    skipped.map((entry) => `${entry.item.url} (${entry.reason})`).join(", ") ||
+    "none"
+  );
+}
+
+export async function writeDailyArticleFromFeeds(): Promise<ArticleWriteResult> {
   const result = await collectDailySource({
     feedSources: resolveFeedSources(),
     now: new Date(),
+    selectRelevantCandidates,
     loadUsedUrls: async (urls) => {
       const used = await prisma.articleSource.findMany({
         where: { url: { in: urls } },
@@ -18,14 +31,31 @@ export async function writeDailyArticleFromFeeds(): Promise<ArticleDraft> {
     },
   });
 
-  const skippedSummary = result.skipped
-    .map((entry) => `${entry.item.url} (${entry.reason})`)
-    .join(", ");
+  if (result.status === "skipped") {
+    console.info(
+      `Daily source selection skipped. Gate reason: ${result.reason}. Skipped candidates: ${formatSkipped(
+        result.skipped,
+      )}`,
+    );
+    return { status: "skipped", reason: result.reason };
+  }
+
+  const failedAttempts = result.attempts
+    .filter(
+      (attempt): attempt is Extract<typeof attempt, { status: "failed" }> =>
+        attempt.status === "failed",
+    )
+    .map((attempt) => `${attempt.item.url} (${attempt.reason})`);
+
   console.info(
-    `Daily source selection: ${result.selectionReason}. Skipped: ${skippedSummary || "none"}`,
+    `Daily source selection: ${result.selectionReason}. Gate choices: ${result.gateChoices
+      .map((item, index) => `${index + 1}. ${item.url}`)
+      .join(", ")}. Extraction failures: ${
+      failedAttempts.join(", ") || "none"
+    }. Skipped candidates: ${formatSkipped(result.skipped)}`,
   );
 
-  return generateArticleDraft({
+  const draft = await generateArticleDraft({
     topic: result.topic,
     source: {
       title: result.item.title,
@@ -35,4 +65,6 @@ export async function writeDailyArticleFromFeeds(): Promise<ArticleDraft> {
       text: result.text,
     },
   });
+
+  return { status: "written", draft };
 }

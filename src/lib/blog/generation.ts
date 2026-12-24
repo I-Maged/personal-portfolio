@@ -1,4 +1,5 @@
 import "server-only";
+import type { ArticleWriteResult } from "@/lib/blog/generation-workflow";
 import { writeDailyArticleFromFeeds } from "@/lib/blog/daily-writer";
 import { embedText } from "@/lib/embeddings/provider";
 import { prisma } from "@/lib/prisma";
@@ -120,6 +121,21 @@ async function persistDraft(
   });
 }
 
+async function markRunSkipped(runId: string, reason: string): Promise<void> {
+  const result = await prisma.generationRun.updateMany({
+    where: { id: runId, status: "running" },
+    data: {
+      status: "skipped",
+      finishedAt: new Date(),
+      error: reason.slice(0, 1000),
+    },
+  });
+
+  if (result.count !== 1) {
+    throw new Error("The skipped daily generation run could not be recorded");
+  }
+}
+
 async function markRunFailed(runId: string, error: unknown): Promise<void> {
   const result = await prisma.generationRun.updateMany({
     where: { id: runId, status: "running" },
@@ -144,8 +160,11 @@ export async function runDailyArticle(): Promise<GenerationResult> {
     writeArticle: () => writeDailyArticleFromFeeds(),
     embed: embedText,
     persistDraft,
+    markSkipped: markRunSkipped,
     markFailed: markRunFailed,
   };
 
   return generateScheduledArticle(dependencies);
 }
+
+export type { ArticleWriteResult };

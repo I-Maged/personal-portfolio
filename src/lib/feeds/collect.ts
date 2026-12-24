@@ -4,6 +4,11 @@ import {
   type ExtractionFailureReason,
 } from "@/lib/feeds/extract";
 import { parseFeed, type FeedItem } from "@/lib/feeds/parse";
+import {
+  GATE_CANDIDATE_LIMIT,
+  GATE_CHOICE_LIMIT,
+  type RelevanceSelector,
+} from "@/lib/feeds/relevance";
 import { selectRecentCandidates, type SkippedItem } from "@/lib/feeds/select";
 import type { FeedSource } from "@/lib/feeds/sources";
 
@@ -22,18 +27,60 @@ export type FeedFetchResult = {
   failures: FeedFailure[];
 };
 
+export type CollectionSkipReason =
+  | SkippedItem["reason"]
+  | ExtractionFailureReason
+  | "extraction_failed"
+  | "outside_top_15"
+  | "not_selected_by_gate";
+
 export type CollectionSkip = {
   item: FeedItem;
-  reason: SkippedItem["reason"] | ExtractionFailureReason | "extraction_failed";
+  reason: CollectionSkipReason;
 };
 
-export type CollectedSource = {
+export type ExtractionAttempt =
+  | {
+      item: FeedItem;
+      status: "ok";
+      text: string;
+      length: number;
+    }
+  | {
+      item: FeedItem;
+      status: "failed";
+      reason: CollectionSkipReason;
+    };
+
+export type ExtractionResult = {
+  selected: { item: FeedItem; text: string } | null;
+  attempts: ExtractionAttempt[];
+};
+
+export type SelectedSource = {
+  status: "selected";
   item: FeedItem;
   topic: string;
   text: string;
   selectionReason: string;
+  gateReason: string;
+  gateChoices: FeedItem[];
+  attempts: ExtractionAttempt[];
+  candidates: FeedItem[];
   skipped: CollectionSkip[];
 };
+
+export type SkippedSource = {
+  status: "skipped";
+  reason: string;
+  gateReason: string;
+  gateChoices: FeedItem[];
+  attempts: ExtractionAttempt[];
+  candidates: FeedItem[];
+  skipped: CollectionSkip[];
+};
+
+export type CollectedDailySource = SelectedSource | SkippedSource;
 
 type FetchFeedItemsOptions = {
   fetcher?: typeof fetch;
@@ -108,22 +155,31 @@ export async function fetchFeedItems(
 
 type LoadUsedUrls = (urls: string[]) => Promise<ReadonlySet<string>>;
 
-type CollectDailySourceOptions = {
+type LoadRecentCandidatesOptions = {
   feedSources: FeedSource[];
   now: Date;
   fetcher?: typeof fetch;
   loadUsedUrls?: LoadUsedUrls;
 };
 
+export type RecentCandidates = {
+  candidates: FeedItem[];
+  rankedRecent: FeedItem[];
+  skipped: SkippedItem[];
+  failures: FeedFailure[];
+};
+
 async function emptyUsedUrls(): Promise<ReadonlySet<string>> {
   return new Set<string>();
 }
 
-export async function collectDailySource(
-  options: CollectDailySourceOptions,
-): Promise<CollectedSource> {
+export async function loadRecentCandidates(
+  options: LoadRecentCandidatesOptions,
+): Promise<RecentCandidates> {
   const fetcher = options.fetcher ?? fetch;
-  const { items } = await fetchFeedItems(options.feedSources, { fetcher });
+  const { items, failures } = await fetchFeedItems(options.feedSources, {
+    fetcher,
+  });
 
   if (items.length === 0) {
     throw new Error(
@@ -152,33 +208,135 @@ export async function collectDailySource(
     recentUrls.length > 0 ? await loadUsedUrls(recentUrls) : new Set<string>();
   const selection = selectRecentCandidates(items, usedUrls, options.now);
 
-  if (selection.candidates.length === 0) {
-    throw new Error("No unused feed items were published in the last 48 hours");
-  }
+  return {
+    candidates: selection.candidates,
+    rankedRecent: selection.rankedRecent,
+    skipped: selection.skipped,
+    failures,
+  };
+}
 
-  const skipped: CollectionSkip[] = [...selection.skipped];
+export async function tryExtractChoices(
+  choices: FeedItem[],
+  options: { fetcher?: typeof fetch } = {},
+): Promise<ExtractionResult> {
+  const fetcher = options.fetcher ?? fetch;
+  const attempts: ExtractionAttempt[] = [];
 
-  for (const item of selection.candidates) {
+  for (const item of choices.slice(0, GATE_CHOICE_LIMIT)) {
     try {
       const text = await extractReadableText(item.url, { fetcher });
-      const rank = selection.rankedRecent.indexOf(item) + 1;
-      return {
-        item,
-        topic: `${item.title} \u2014 ${item.feedName}`,
-        text,
-        selectionReason: `Selected candidate ${rank} of ${selection.rankedRecent.length}: newest unused item with readable article text from ${item.feedName} (${item.url})`,
-        skipped,
-      };
+      attempts.push({ item, status: "ok", text, length: text.length });
+      return { selected: { item, text }, attempts };
     } catch (error) {
       const reason =
         error instanceof SourceExtractionError
           ? error.reason
           : "extraction_failed";
-      skipped.push({ item, reason });
+      attempts.push({ item, status: "failed", reason });
     }
   }
 
-  throw new Error(
-    "Could not extract readable article text from any recent unused feed item",
+  return { selected: null, attempts };
+}
+
+type CollectDailySourceOptions = {
+  feedSources: FeedSource[];
+  now: Date;
+  fetcher?: typeof fetch;
+  loadUsedUrls?: LoadUsedUrls;
+  selectRelevantCandidates: RelevanceSelector;
+};
+
+function gateSkippedCandidates(
+  candidates: FeedItem[],
+  gateChoices: FeedItem[],
+): CollectionSkip[] {
+  const topWindow = new Set(
+    candidates.slice(0, GATE_CANDIDATE_LIMIT).map((item) => item.url),
   );
+  const chosen = new Set(gateChoices.map((item) => item.url));
+  const skipped: CollectionSkip[] = [];
+
+  for (const item of candidates) {
+    if (!topWindow.has(item.url)) {
+      skipped.push({ item, reason: "outside_top_15" });
+    } else if (!chosen.has(item.url)) {
+      skipped.push({ item, reason: "not_selected_by_gate" });
+    }
+  }
+
+  return skipped;
+}
+
+export async function collectDailySource(
+  options: CollectDailySourceOptions,
+): Promise<CollectedDailySource> {
+  const fetcher = options.fetcher ?? fetch;
+  const recent = await loadRecentCandidates({
+    feedSources: options.feedSources,
+    now: options.now,
+    fetcher,
+    loadUsedUrls: options.loadUsedUrls,
+  });
+
+  if (recent.candidates.length === 0) {
+    throw new Error("No unused feed items were published in the last 48 hours");
+  }
+
+  const gate = await options.selectRelevantCandidates(recent.candidates);
+  const skipped: CollectionSkip[] = [
+    ...recent.skipped,
+    ...gateSkippedCandidates(recent.candidates, gate.choices),
+  ];
+
+  if (gate.choices.length === 0) {
+    return {
+      status: "skipped",
+      reason: gate.reason,
+      gateReason: gate.reason,
+      gateChoices: [],
+      attempts: [],
+      candidates: recent.candidates,
+      skipped,
+    };
+  }
+
+  const extraction = await tryExtractChoices(gate.choices, { fetcher });
+
+  for (const attempt of extraction.attempts) {
+    if (attempt.status === "failed") {
+      skipped.push({ item: attempt.item, reason: attempt.reason });
+    }
+  }
+
+  if (!extraction.selected) {
+    const failures = extraction.attempts
+      .map((attempt) =>
+        attempt.status === "failed"
+          ? `${attempt.item.url} (${attempt.reason})`
+          : attempt.item.url,
+      )
+      .join(", ");
+    throw new Error(
+      `Could not extract readable article text from any gate choice: ${failures}; gate reason: ${gate.reason}`,
+    );
+  }
+
+  const { item, text } = extraction.selected;
+  const choiceRank =
+    gate.choices.findIndex((choice) => choice.url === item.url) + 1;
+
+  return {
+    status: "selected",
+    item,
+    topic: `${item.title} \u2014 ${item.feedName}`,
+    text,
+    selectionReason: `Selected gate choice ${choiceRank} of ${gate.choices.length} from ${item.feedName} (${item.url}); gate reason: ${gate.reason}`,
+    gateReason: gate.reason,
+    gateChoices: gate.choices,
+    attempts: extraction.attempts,
+    candidates: recent.candidates,
+    skipped,
+  };
 }

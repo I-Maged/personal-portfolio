@@ -1,6 +1,16 @@
 import type { ArticleDraft } from "@/lib/blog/article";
+import {
+  GATE_CANDIDATE_LIMIT,
+  type RelevanceGateResult,
+  type RelevanceSelector,
+} from "@/lib/feeds/relevance";
+import type { FeedItem } from "@/lib/feeds/parse";
 import { generateArticleDraft as generateOpenRouterArticleDraft } from "@/lib/openrouter";
 import { generateGeminiArticleDraft } from "@/lib/writers/gemini";
+import {
+  generateGeminiRelevanceDecision,
+  generateOpenRouterRelevanceDecision,
+} from "@/lib/writers/relevance";
 import type { WriterInput } from "@/lib/writers/types";
 
 type WriterProvider = "gemini" | "openrouter";
@@ -63,3 +73,65 @@ export async function generateArticleDraft(
 
   return generateWithOpenRouter(input);
 }
+
+async function selectWithGemini(
+  candidates: FeedItem[],
+): Promise<RelevanceGateResult> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const model = process.env.WRITER_MODEL?.trim();
+
+  if (!apiKey || !model) {
+    throw new Error(
+      "Set GEMINI_API_KEY and WRITER_MODEL before selecting articles",
+    );
+  }
+  if (!model.startsWith("gemini")) {
+    throw new Error(
+      'WRITER_MODEL must be a Gemini model id starting with "gemini"',
+    );
+  }
+
+  const decision = await generateGeminiRelevanceDecision(candidates, {
+    apiKey,
+    model,
+  });
+  return {
+    choices: decision.choices.map((index) => candidates[index]!),
+    reason: decision.reason,
+  };
+}
+
+async function selectWithOpenRouter(
+  candidates: FeedItem[],
+): Promise<RelevanceGateResult> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  const model = process.env.OPENROUTER_WRITER_MODEL?.trim();
+
+  if (!apiKey || !model) {
+    throw new Error(
+      "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before selecting articles",
+    );
+  }
+
+  const decision = await generateOpenRouterRelevanceDecision(candidates, {
+    apiKey,
+    model,
+  });
+  return {
+    choices: decision.choices.map((index) => candidates[index]!),
+    reason: decision.reason,
+  };
+}
+
+export const selectRelevantCandidates: RelevanceSelector = async (
+  candidates,
+) => {
+  const provider = resolveWriterProvider();
+  const limited = candidates.slice(0, GATE_CANDIDATE_LIMIT);
+
+  if (provider === "gemini") {
+    return selectWithGemini(limited);
+  }
+
+  return selectWithOpenRouter(limited);
+};

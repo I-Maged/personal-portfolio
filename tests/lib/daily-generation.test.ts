@@ -272,4 +272,27 @@ describe("draft persistence and failure reporting", () => {
       "The failed daily generation run could not be recorded",
     );
   });
+
+  it("records skipped runs with their reason and no article", async () => {
+    mocks.prisma.generationRun.updateMany.mockResolvedValue({ count: 1 });
+
+    await deps.markSkipped("run-1", "No recent item fits the developer beat.");
+
+    expect(mocks.prisma.generationRun.updateMany).toHaveBeenCalledWith({
+      where: { id: "run-1", status: "running" },
+      data: {
+        status: "skipped",
+        finishedAt: expect.any(Date),
+        error: "No recent item fits the developer beat.",
+      },
+    });
+  });
+
+  it("throws when the skipped run could not be recorded", async () => {
+    mocks.prisma.generationRun.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      deps.markSkipped("run-1", "No recent item fits the developer beat."),
+    ).rejects.toThrow("The skipped daily generation run could not be recorded");
+  });
 });

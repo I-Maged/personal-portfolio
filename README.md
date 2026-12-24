@@ -67,26 +67,33 @@ regardless of status, in place.
 - Vercel calls `/api/cron/generate` daily at `10:00 UTC` (`12:00` at fixed
   GMT+2). The route requires `Authorization: Bearer <CRON_SECRET>`.
 - Each UTC date is idempotent: a completed daily run is not generated twice;
-  failed or stale runs can be retried.
+  failed or stale runs can be retried. A day where the relevance gate finds no
+  suitable story is recorded as `skipped` with the reason and no article.
 - The default writer collects candidate stories from developer RSS/Atom feeds:
-  Hacker News, GitHub Blog, InfoQ, and The New Stack (editable in
-  `src/lib/feeds/sources.ts`, or override with `FEED_SOURCES`). Feeds are
-  fetched directly; no search API is used. A broken feed is logged and skipped
-  without failing the run.
+  GitHub Blog, InfoQ, The New Stack, Cloudflare Blog, and Simon Willison
+  (editable in `src/lib/feeds/sources.ts`, or override with `FEED_SOURCES`).
+  Feeds are fetched directly; no search API is used. A broken feed is logged and
+  skipped without failing the run.
 - Only items published in the last 48 hours are kept, URLs already stored in
-  `article_sources` are skipped, and candidates are ranked newest first. The
-  selected feed item's title and feed name become the topic.
-- For each candidate, the item URL is fetched and readable article text is
-  extracted and capped at 12,000 characters. Extraction must yield at least 500
-  characters; otherwise the next candidate is tried. The feed summary is never
-  sent to the writer as article content.
-- The writer receives the extracted source text and metadata and must return
-  JSON `{ title, summary, content, sources }` citing the supplied source. Source
-  URLs always come from the selected feed item, never from model output, and the
-  selected item must be readable enough to write from or the run fails without
-  saving a draft.
-- Set `WRITER_PROVIDER=openrouter` to use the OpenRouter fallback writer with the
-  same feed-grounded prompt. No web-search plugin is enabled.
+  `article_sources` are skipped, and candidates are ranked newest first.
+- A relevance gate makes one cheap model call over up to 15 candidates using an
+  explicit developer beat definition: AI, software engineering, developer tools,
+  infrastructure, and programming languages, excluding general news, politics,
+  history, and business-only stories. It returns up to three ordered choices
+  with a one-line reason, or none. If none fit, the run ends as skipped with the
+  gate reason and no article.
+- For the gate’s ordered choices, the item URL is fetched and readable article
+  text is extracted and capped at 12,000 characters. Extraction must yield at
+  least 500 characters; otherwise the next gate choice is tried, up to the top
+  three. The feed summary is never used as article content.
+- The writer receives the extracted source text and metadata, writes for a
+  developer audience, and must state the practical consequence for people
+  building software. It returns JSON `{ title, summary, content, sources }`
+  citing the supplied source. Source URLs always come from the selected feed
+  item, never from model output.
+- Set `WRITER_PROVIDER=openrouter` to use the OpenRouter fallback for both the
+  relevance gate and the writer with the same prompts. No web-search plugin is
+  enabled.
 - The draft, its validated source links, and its embedding are saved in one
   database transaction.
 - `/api/cron/generate` allows up to 120 seconds for feed fetches, candidate
@@ -104,9 +111,21 @@ that extracted text to the configured writer model. Gemini and OpenRouter usage
 are billed according to their current API pricing and limits; review those
 limits before enabling the daily run.
 
+To tune the beat or feeds without writing anything, run:
+
+```bash
+npm run feeds:preview
+```
+
+It runs the real feed fetch, 48-hour filter, dedupe, ranking, relevance gate,
+and extraction path against the current env, then prints the candidate count,
+gate choices and reason, extraction result with text length, or the skip reason.
+It does not touch `generation_runs`, articles, or other database rows.
+
 ## Useful commands
 
 ```bash
+npm run feeds:preview
 npm run db:generate
 npm run db:migrate:dev
 npm run db:migrate:deploy

@@ -17,7 +17,10 @@ function createDependencies(
 ): GenerationDependencies {
   return {
     claimRun: vi.fn(async () => ({ id: "run-id" })),
-    writeArticle: vi.fn(async () => draft),
+    writeArticle: vi.fn(async () => ({
+      status: "written" as const,
+      draft,
+    })),
     embed: vi.fn(async () => ({
       embedding: [0.1, -0.2],
       model: "test-embedding-model",
@@ -27,6 +30,7 @@ function createDependencies(
       slug: "developer-update-2026-11-30",
       title: draft.title,
     })),
+    markSkipped: vi.fn(async () => undefined),
     markFailed: vi.fn(async () => undefined),
     ...overrides,
   };
@@ -74,6 +78,27 @@ describe("generateScheduledArticle", () => {
         embeddingModel: "test-embedding-model",
       }),
     );
+  });
+
+  it("marks the claimed run skipped with the reason and writes no article when the gate chooses none", async () => {
+    const reason = "No recent item fits the developer beat.";
+    const dependencies = createDependencies({
+      writeArticle: vi.fn(async () => ({
+        status: "skipped" as const,
+        reason,
+      })),
+    });
+
+    await expect(
+      generateScheduledArticle(
+        dependencies,
+        new Date("2026-11-30T10:00:00.000Z"),
+      ),
+    ).resolves.toEqual({ status: "skipped", reason });
+    expect(dependencies.markSkipped).toHaveBeenCalledWith("run-id", reason);
+    expect(dependencies.markFailed).not.toHaveBeenCalled();
+    expect(dependencies.embed).not.toHaveBeenCalled();
+    expect(dependencies.persistDraft).not.toHaveBeenCalled();
   });
 
   it("marks the claimed run failed and rethrows provider errors", async () => {

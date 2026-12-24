@@ -2,19 +2,24 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FEED_SOURCES, resolveFeedSources } from "@/lib/feeds/sources";
 
 describe("feed sources", () => {
-  it("ships four editable developer-focused defaults", () => {
+  it("ships five developer-focused editable defaults and no general Hacker News feed", () => {
     expect(DEFAULT_FEED_SOURCES.map((source) => source.name)).toEqual([
-      "Hacker News",
       "GitHub Blog",
       "InfoQ",
       "The New Stack",
+      "Cloudflare Blog",
+      "Simon Willison",
     ]);
     expect(DEFAULT_FEED_SOURCES.map((source) => source.url)).toEqual([
-      "https://news.ycombinator.com/rss",
       "https://github.blog/feed/",
       "https://feed.infoq.com/",
       "https://thenewstack.io/feed/",
+      "https://blog.cloudflare.com/rss/",
+      "https://simonwillison.net/atom/everything/",
     ]);
+    expect(
+      DEFAULT_FEED_SOURCES.some((source) => source.url.includes("ycombinator")),
+    ).toBe(false);
   });
 
   it("uses the constant list when FEED_SOURCES is blank", () => {

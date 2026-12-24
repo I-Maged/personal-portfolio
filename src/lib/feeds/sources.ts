@@ -4,10 +4,14 @@ export type FeedSource = {
 };
 
 export const DEFAULT_FEED_SOURCES: FeedSource[] = [
-  { name: "Hacker News", url: "https://news.ycombinator.com/rss" },
   { name: "GitHub Blog", url: "https://github.blog/feed/" },
   { name: "InfoQ", url: "https://feed.infoq.com/" },
   { name: "The New Stack", url: "https://thenewstack.io/feed/" },
+  { name: "Cloudflare Blog", url: "https://blog.cloudflare.com/rss/" },
+  {
+    name: "Simon Willison",
+    url: "https://simonwillison.net/atom/everything/",
+  },
 ];
 
 function validHttpUrl(value: string): URL | null {

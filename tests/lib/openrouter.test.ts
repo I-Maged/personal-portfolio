@@ -85,6 +85,10 @@ describe("generateArticleDraft", () => {
     expect(body.messages[1].role).toBe("user");
     expect(body.messages[1].content).toContain(writerInput.source.text);
     expect(body.messages[1].content).toContain(writerInput.source.url);
+    expect(body.messages[1].content).toContain("developer audience");
+    expect(body.messages[1].content).toContain(
+      "practical consequence for people building software",
+    );
     expect(fetcher.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal);
   });
 
