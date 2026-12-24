@@ -143,7 +143,7 @@ describe("blog data access", () => {
       expect(query).toBe("runtime updates");
       expect(model).toBe("test-embedding-model");
       expect(dimensions).toBe(2);
-      expect(minSimilarity).toBe(0.1);
+      expect(minSimilarity).toBe(0.5);
       expect(limit).toBe(5);
     });
 
@@ -170,7 +170,7 @@ describe("blog data access", () => {
 
       await searchPublishedArticles("runtime");
 
-      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.1);
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.5);
     });
   });
 

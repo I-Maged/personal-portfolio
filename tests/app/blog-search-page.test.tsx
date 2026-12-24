@@ -124,14 +124,14 @@ describe("BlogSearchPage", () => {
 
   it("labels results by their relevance", async () => {
     mocks.searchPublishedArticles.mockResolvedValue([
-      result("a-1", "one", "First result", 0.45),
+      result("a-1", "one", "First result", 0.6),
       result("a-2", "two", "Second result", 0.3),
     ]);
 
     await renderContent("runtime");
 
     expect(screen.getByText("Strong match")).toBeInTheDocument();
-    expect(screen.getByText("Possible match")).toBeInTheDocument();
+    expect(screen.getByText("Weak match")).toBeInTheDocument();
   });
 
   it("shows the similarity score alongside the relevance label", async () => {
@@ -141,7 +141,7 @@ describe("BlogSearchPage", () => {
 
     await renderContent("runtime");
 
-    expect(screen.getByText("Strong match")).toBeInTheDocument();
+    expect(screen.getByText("Possible match")).toBeInTheDocument();
     expect(screen.getByText("· 0.46")).toBeInTheDocument();
   });
 

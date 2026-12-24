@@ -58,7 +58,7 @@ export type SemanticSearchResult = {
   similarity: number;
 };
 
-const DEFAULT_MIN_SIMILARITY = 0.1;
+const DEFAULT_MIN_SIMILARITY = 0.5;
 
 function readMinSimilarity(): number {
   const configured = process.env.SEARCH_MIN_SIMILARITY;
