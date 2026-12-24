@@ -1,4 +1,5 @@
 import type { ArticleDraft } from "@/lib/blog/article";
+import type { EmbeddingResult } from "@/lib/embeddings/provider";
 
 const DAILY_TOPICS = [
   "AI tools and models that affect software developers",
@@ -20,10 +21,9 @@ export type PersistDraftInput = {
 };
 
 export type GenerationDependencies = {
-  embeddingModel: string;
   claimRun: (runDate: Date) => Promise<ClaimedRun | null>;
   writeArticle: (topic: string) => Promise<ArticleDraft>;
-  embed: (text: string) => Promise<number[]>;
+  embed: (text: string) => Promise<EmbeddingResult>;
   persistDraft: (input: PersistDraftInput) => Promise<GeneratedArticle>;
   markFailed: (runId: string, error: unknown) => Promise<void>;
 };
@@ -58,7 +58,7 @@ export async function generateScheduledArticle(
 
   try {
     const draft = await dependencies.writeArticle(getDailyTopic(runDate));
-    const embedding = await dependencies.embed(
+    const { embedding, model } = await dependencies.embed(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );
     const article = await dependencies.persistDraft({
@@ -66,7 +66,7 @@ export async function generateScheduledArticle(
       runDate,
       draft,
       embedding,
-      embeddingModel: dependencies.embeddingModel,
+      embeddingModel: model,
     });
 
     return { status: "completed", article };

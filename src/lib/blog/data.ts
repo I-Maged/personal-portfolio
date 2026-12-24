@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { generateEmbedding } from "@/lib/openrouter";
+import { embedText } from "@/lib/embeddings/provider";
 import { prisma } from "@/lib/prisma";
 import { serializeEmbedding } from "@/lib/blog/storage";
 import {
@@ -85,15 +85,7 @@ export async function searchPublishedArticles(query: string) {
     );
   }
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_EMBEDDING_MODEL;
-  if (!apiKey || !model) {
-    throw new Error(
-      "Semantic search requires OPENROUTER_API_KEY and OPENROUTER_EMBEDDING_MODEL",
-    );
-  }
-
-  const embedding = await generateEmbedding(normalizedQuery, { apiKey, model });
+  const { embedding, model } = await embedText(normalizedQuery);
   const vector = serializeEmbedding(embedding);
   const minSimilarity = readMinSimilarity();
 

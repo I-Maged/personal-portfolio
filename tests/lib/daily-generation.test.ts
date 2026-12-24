@@ -22,7 +22,7 @@ const { mocks } = vi.hoisted(() => ({
       $executeRaw: vi.fn(),
     },
     generateArticleDraft: vi.fn(),
-    generateEmbedding: vi.fn(),
+    embedText: vi.fn(),
     deps: undefined as GenerationDependencies | undefined,
   },
 }));
@@ -30,7 +30,9 @@ const { mocks } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: mocks.prisma }));
 vi.mock("@/lib/openrouter", () => ({
   generateArticleDraft: mocks.generateArticleDraft,
-  generateEmbedding: mocks.generateEmbedding,
+}));
+vi.mock("@/lib/embeddings/provider", () => ({
+  embedText: mocks.embedText,
 }));
 vi.mock("@/lib/blog/generation-workflow", () => ({
   generateScheduledArticle: (dependencies: GenerationDependencies) => {
@@ -72,23 +74,15 @@ describe("runDailyArticle configuration", () => {
     process.env.OPENROUTER_ENABLE_WEB_SEARCH = "true";
   });
 
-  it("requires all three OpenRouter settings", async () => {
+  it("requires the OpenRouter writer settings", async () => {
+    const expectedError =
+      "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before generating articles";
     delete process.env.OPENROUTER_API_KEY;
-    await expect(runDailyArticle()).rejects.toThrow(
-      "Set OPENROUTER_API_KEY, OPENROUTER_WRITER_MODEL, and OPENROUTER_EMBEDDING_MODEL",
-    );
+    await expect(runDailyArticle()).rejects.toThrow(expectedError);
 
     process.env.OPENROUTER_API_KEY = "test-api-key";
     delete process.env.OPENROUTER_WRITER_MODEL;
-    await expect(runDailyArticle()).rejects.toThrow(
-      "Set OPENROUTER_API_KEY, OPENROUTER_WRITER_MODEL, and OPENROUTER_EMBEDDING_MODEL",
-    );
-
-    process.env.OPENROUTER_WRITER_MODEL = "writer-model";
-    delete process.env.OPENROUTER_EMBEDDING_MODEL;
-    await expect(runDailyArticle()).rejects.toThrow(
-      "Set OPENROUTER_API_KEY, OPENROUTER_WRITER_MODEL, and OPENROUTER_EMBEDDING_MODEL",
-    );
+    await expect(runDailyArticle()).rejects.toThrow(expectedError);
     expect(mocks.deps).toBeUndefined();
   });
 
@@ -104,7 +98,6 @@ describe("runDailyArticle configuration", () => {
   it("passes configured providers into the generation workflow", async () => {
     const deps = await getDependencies();
 
-    expect(deps.embeddingModel).toBe("embedding-model");
     await deps.writeArticle("a topic");
     expect(mocks.generateArticleDraft).toHaveBeenCalledWith("a topic", {
       apiKey: "test-api-key",
@@ -113,10 +106,7 @@ describe("runDailyArticle configuration", () => {
     });
 
     await deps.embed("text to embed");
-    expect(mocks.generateEmbedding).toHaveBeenCalledWith("text to embed", {
-      apiKey: "test-api-key",
-      model: "embedding-model",
-    });
+    expect(mocks.embedText).toHaveBeenCalledWith("text to embed");
   });
 });
 

@@ -42,14 +42,22 @@ the journal at `/blog`, and the private review page at `/admin`.
 | `CRON_SECRET`                          | Random secret used to authenticate the scheduled generation route. Configure the same value in Vercel.                                                                                          |
 | `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key.                                                                                                                                                                 |
 | `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles. Choose a currently available model in your OpenRouter account.                                                                                    |
-| `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used for new articles and semantic search. Keep this stable unless you plan to re-embed existing articles.                                                                      |
+| `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used only when `EMBEDDING_PROVIDER=openrouter`. Keep this stable unless you plan to re-embed existing articles.                                                                 |
 | `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` to generate articles. Defaults to `false` as OpenRouter's web-search plugin may be billed separately from model usage.                                                           |
+| `EMBEDDING_PROVIDER`                   | Embedding provider: `cloudflare` (default) or `openrouter` (fallback).                                                                                                                          |
+| `EMBEDDING_MODEL`                      | Cloudflare Workers AI embedding model. Defaults to `@cf/baai/bge-m3`; ignored by the OpenRouter fallback.                                                                                       |
+| `CLOUDFLARE_ACCOUNT_ID`                | Cloudflare account ID used for Workers AI embeddings.                                                                                                                                           |
+| `CLOUDFLARE_API_TOKEN`                 | Cloudflare API token with Workers AI access.                                                                                                                                                    |
 | `SEARCH_MIN_SIMILARITY`                | Optional cosine-similarity cutoff for semantic search, from `0` to `1`. Defaults to `0.1`; exact keyword matches are accepted regardless of this score. Tune when changing the embedding model. |
 
 Use the Supabase database connection settings appropriate for your deployment:
 the application uses a small server-side connection pool, while migrations
 should use the direct database connection. Keep all database credentials and
-OpenRouter secrets server-side.
+provider secrets server-side.
+
+Run `POST /api/admin/reembed` with `Authorization: Bearer <CRON_SECRET>` after
+changing the embedding provider or model. It re-embeds every article,
+regardless of status, in place.
 
 ## Daily article workflow
 
