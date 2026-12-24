@@ -28,7 +28,7 @@ const { mocks } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: mocks.prisma }));
-vi.mock("@/lib/openrouter", () => ({
+vi.mock("@/lib/writers/provider", () => ({
   generateArticleDraft: mocks.generateArticleDraft,
 }));
 vi.mock("@/lib/embeddings/provider", () => ({
@@ -64,46 +64,17 @@ async function getDependencies(): Promise<GenerationDependencies> {
   return mocks.deps;
 }
 
-describe("runDailyArticle configuration", () => {
+describe("runDailyArticle wiring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.deps = undefined;
-    process.env.OPENROUTER_API_KEY = "test-api-key";
-    process.env.OPENROUTER_WRITER_MODEL = "writer-model";
-    process.env.OPENROUTER_EMBEDDING_MODEL = "embedding-model";
-    process.env.OPENROUTER_ENABLE_WEB_SEARCH = "true";
   });
 
-  it("requires the OpenRouter writer settings", async () => {
-    const expectedError =
-      "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before generating articles";
-    delete process.env.OPENROUTER_API_KEY;
-    await expect(runDailyArticle()).rejects.toThrow(expectedError);
-
-    process.env.OPENROUTER_API_KEY = "test-api-key";
-    delete process.env.OPENROUTER_WRITER_MODEL;
-    await expect(runDailyArticle()).rejects.toThrow(expectedError);
-    expect(mocks.deps).toBeUndefined();
-  });
-
-  it("refuses to enable the billable web-search plugin implicitly", async () => {
-    process.env.OPENROUTER_ENABLE_WEB_SEARCH = "false";
-
-    await expect(runDailyArticle()).rejects.toThrow(
-      "Set OPENROUTER_ENABLE_WEB_SEARCH=true to enable the billable web-search plugin",
-    );
-    expect(mocks.deps).toBeUndefined();
-  });
-
-  it("passes configured providers into the generation workflow", async () => {
+  it("passes the selected writer and embedding providers into the generation workflow", async () => {
     const deps = await getDependencies();
 
     await deps.writeArticle("a topic");
-    expect(mocks.generateArticleDraft).toHaveBeenCalledWith("a topic", {
-      apiKey: "test-api-key",
-      model: "writer-model",
-      webSearchEnabled: true,
-    });
+    expect(mocks.generateArticleDraft).toHaveBeenCalledWith("a topic");
 
     await deps.embed("text to embed");
     expect(mocks.embedText).toHaveBeenCalledWith("text to embed");
@@ -115,10 +86,6 @@ describe("daily run claiming", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-api-key";
-    process.env.OPENROUTER_WRITER_MODEL = "writer-model";
-    process.env.OPENROUTER_EMBEDDING_MODEL = "embedding-model";
-    process.env.OPENROUTER_ENABLE_WEB_SEARCH = "true";
     deps = await getDependencies();
   });
 
@@ -189,10 +156,6 @@ describe("draft persistence and failure reporting", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-api-key";
-    process.env.OPENROUTER_WRITER_MODEL = "writer-model";
-    process.env.OPENROUTER_EMBEDDING_MODEL = "embedding-model";
-    process.env.OPENROUTER_ENABLE_WEB_SEARCH = "true";
     deps = await getDependencies();
     mocks.prisma.$transaction.mockImplementation(
       async (callback: (transaction: typeof mocks.tx) => unknown) =>

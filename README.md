@@ -40,10 +40,13 @@ the journal at `/blog`, and the private review page at `/admin`.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key used by the server-side Auth client. Never put a secret/service-role key in a `NEXT_PUBLIC_` variable.                                                                 |
 | `ADMIN_EMAIL`                          | The single email address allowed into `/admin`. Create its Supabase Auth user separately.                                                                                                       |
 | `CRON_SECRET`                          | Random secret used to authenticate the scheduled generation route. Configure the same value in Vercel.                                                                                          |
-| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key.                                                                                                                                                                 |
-| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles. Choose a currently available model in your OpenRouter account.                                                                                    |
+| `WRITER_PROVIDER`                      | Article writer provider: `gemini` (default) or `openrouter` (fallback).                                                                                                                         |
+| `WRITER_MODEL`                         | Gemini model id used to draft articles when `WRITER_PROVIDER=gemini`. Must start with `gemini`.                                                                                                 |
+| `GEMINI_API_KEY`                       | Server-only Gemini API key used by the default writer. Google Search grounding is enabled for the request.                                                                                      |
+| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key used by the writer fallback and the OpenRouter embedding fallback.                                                                                               |
+| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles only when `WRITER_PROVIDER=openrouter`. Choose a currently available model in your OpenRouter account.                                             |
 | `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used only when `EMBEDDING_PROVIDER=openrouter`. Keep this stable unless you plan to re-embed existing articles.                                                                 |
-| `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` to generate articles. Defaults to `false` as OpenRouter's web-search plugin may be billed separately from model usage.                                                           |
+| `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` only when `WRITER_PROVIDER=openrouter`. Defaults to `false` because OpenRouter's web-search plugin may be billed separately from model usage.                                    |
 | `EMBEDDING_PROVIDER`                   | Embedding provider: `cloudflare` (default) or `openrouter` (fallback).                                                                                                                          |
 | `EMBEDDING_MODEL`                      | Cloudflare Workers AI embedding model. Defaults to `@cf/baai/bge-m3`; ignored by the OpenRouter fallback.                                                                                       |
 | `CLOUDFLARE_ACCOUNT_ID`                | Cloudflare account ID used for Workers AI embeddings.                                                                                                                                           |
@@ -65,8 +68,15 @@ regardless of status, in place.
   GMT+2). The route requires `Authorization: Bearer <CRON_SECRET>`.
 - Each UTC date is idempotent: a completed daily run is not generated twice;
   failed or stale runs can be retried.
-- The writer uses OpenRouter's web-search plugin and saves the draft, its
-  validated source links, and its embedding in one database transaction.
+- The default writer uses Gemini with Google Search grounding. Source titles and
+  URLs come only from `groundingMetadata.groundingChunks`; Google's temporary
+  grounding redirect URLs are resolved to their final publisher URLs before the
+  draft is validated. A run fails without saving a draft when grounding metadata
+  is missing or a source cannot be resolved.
+- Set `WRITER_PROVIDER=openrouter` to use the OpenRouter web-search fallback,
+  which validates sources from its `url_citation` annotations.
+- The draft, its validated source links, and its embedding are saved in one
+  database transaction.
 - Sign in at `/admin` using the Supabase Auth user whose email exactly matches
   `ADMIN_EMAIL`. Review sources and content before publishing or archiving.
 - Public listing, article pages, and semantic search include published articles
@@ -75,8 +85,10 @@ regardless of status, in place.
   embedding similarity clears the configured cutoff or their title/summary
   matches the query as keywords, so unrelated queries return no matches.
 
-The search plugin is a separate potential cost even when using a free chat
-model. Keep `OPENROUTER_ENABLE_WEB_SEARCH=false` until you have checked
+Google Search grounding is billed and rate-limited by Google; review the current
+Gemini API pricing and limits before enabling the daily run. The OpenRouter
+fallback's web-search plugin is a separate potential cost even when using a free
+chat model. Keep `OPENROUTER_ENABLE_WEB_SEARCH=false` until you have checked
 OpenRouter's current pricing and explicitly decided to enable it.
 
 ## Useful commands

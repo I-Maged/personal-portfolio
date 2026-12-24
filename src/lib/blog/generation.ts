@@ -1,5 +1,5 @@
 import "server-only";
-import { generateArticleDraft } from "@/lib/openrouter";
+import { generateArticleDraft } from "@/lib/writers/provider";
 import { embedText } from "@/lib/embeddings/provider";
 import { prisma } from "@/lib/prisma";
 import { createArticleSlug, serializeEmbedding } from "@/lib/blog/storage";
@@ -139,29 +139,9 @@ async function markRunFailed(runId: string, error: unknown): Promise<void> {
 }
 
 export async function runDailyArticle(): Promise<GenerationResult> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const writerModel = process.env.OPENROUTER_WRITER_MODEL;
-  const webSearchEnabled = process.env.OPENROUTER_ENABLE_WEB_SEARCH === "true";
-
-  if (!apiKey || !writerModel) {
-    throw new Error(
-      "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before generating articles",
-    );
-  }
-  if (!webSearchEnabled) {
-    throw new Error(
-      "Set OPENROUTER_ENABLE_WEB_SEARCH=true to enable the billable web-search plugin",
-    );
-  }
-
   const dependencies: GenerationDependencies = {
     claimRun: claimDailyRun,
-    writeArticle: (topic) =>
-      generateArticleDraft(topic, {
-        apiKey,
-        model: writerModel,
-        webSearchEnabled,
-      }),
+    writeArticle: (topic) => generateArticleDraft(topic),
     embed: embedText,
     persistDraft,
     markFailed: markRunFailed,

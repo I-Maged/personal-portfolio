@@ -1,4 +1,8 @@
 import { parseArticleDraft, type ArticleDraft } from "@/lib/blog/article";
+import {
+  ARTICLE_SYSTEM_INSTRUCTION,
+  buildArticlePrompt,
+} from "@/lib/writers/prompts";
 
 type OpenRouterOptions = {
   apiKey: string;
@@ -55,12 +59,11 @@ export async function generateArticleDraft(
         messages: [
           {
             role: "system",
-            content:
-              "Write a concise, accurate technology article grounded only in the web search results. Return valid JSON with exactly these fields: title, summary, content, sources. The content is Markdown and must use numbered citations like [1]. Each source has a title and the exact URL from the search results. Do not invent URLs or facts, and do not include code fences around the JSON.",
+            content: ARTICLE_SYSTEM_INSTRUCTION,
           },
           {
             role: "user",
-            content: `Write a short technology article about: ${topic.trim()}. Aim for 250-500 words, explain why the development matters to software developers, and cite factual claims.`,
+            content: buildArticlePrompt(topic),
           },
         ],
       }),
