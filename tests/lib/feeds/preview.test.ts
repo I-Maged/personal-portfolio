@@ -6,8 +6,23 @@ import {
   NO_UNUSED_CANDIDATES_RESULT,
   runFeedsPreview,
 } from "@/lib/feeds/preview";
+import type { ArticleDraft } from "@/lib/blog/article";
 import type { FeedItem } from "@/lib/feeds/parse";
 import type { FeedSource } from "@/lib/feeds/sources";
+import type { WriterInput } from "@/lib/writers/types";
+
+const draft: ArticleDraft = {
+  title: "Runtime update helps developers ship",
+  summary: "A practical runtime release for developers.",
+  content:
+    "The release reduces startup work for production services. [1]\n\nThe practical consequence is faster cold starts for teams building on the runtime.",
+  sources: [
+    {
+      title: "Updated fallback",
+      url: "https://atom.example/fallback",
+    },
+  ],
+};
 
 const rssXml = readFileSync(
   resolve(process.cwd(), "tests/fixtures/feeds/rss.xml"),
@@ -93,6 +108,7 @@ describe("runFeedsPreview", () => {
   it("prints gate output, extraction fallback, and the selected text length with exit 0", async () => {
     const lines: string[] = [];
     const fetcher = previewFetcher();
+    const generateDraft = vi.fn();
 
     const exitCode = await runFeedsPreview({
       feedSources: feeds,
@@ -105,6 +121,7 @@ describe("runFeedsPreview", () => {
         ],
         reason: "Runtime tooling update helps developers ship software.",
       }),
+      generateDraft,
       log: (line) => lines.push(line),
     });
 
@@ -114,6 +131,7 @@ describe("runFeedsPreview", () => {
     );
 
     expect(exitCode).toBe(0);
+    expect(generateDraft).not.toHaveBeenCalled();
     expect(lines[0]).toBe("Candidates: 3");
     expect(output).toContain(
       "Gate reason: Runtime tooling update helps developers ship software.",
@@ -130,14 +148,17 @@ describe("runFeedsPreview", () => {
     expect(output).toContain(`${fallbackUrl} — ok (${selected![1]} chars)`);
   });
 
-  it("prints the skip reason and exits 0 without fetching articles when the gate chooses none", async () => {
+  it("prints the skip reason and exits 0 without fetching articles or writing a draft when the gate chooses none", async () => {
     const lines: string[] = [];
     const fetcher = previewFetcher();
+    const generateDraft = vi.fn();
 
     const exitCode = await runFeedsPreview({
       feedSources: feeds,
       now: new Date("2026-12-24T12:00:00.000Z"),
       fetcher,
+      includeDraft: true,
+      generateDraft,
       selectRelevantCandidates: async () => ({
         choices: [],
         reason: "Only general news today.",
@@ -147,6 +168,7 @@ describe("runFeedsPreview", () => {
 
     const output = lines.join("\n");
     expect(exitCode).toBe(0);
+    expect(generateDraft).not.toHaveBeenCalled();
     expect(output).toContain("Gate reason: Only general news today.");
     expect(output).toContain("Gate choices:\n  none");
     expect(output).toContain("Result: skipped — Only general news today.");
@@ -176,10 +198,13 @@ describe("runFeedsPreview", () => {
       throw new Error(`Unexpected fetch: ${url}`);
     });
 
+    const generator = vi.fn(async () => draft);
     const exitCode = await runFeedsPreview({
       feedSources: feeds,
       now: new Date("2026-12-24T12:00:00.000Z"),
       fetcher,
+      includeDraft: true,
+      generateDraft: generator,
       selectRelevantCandidates: async (candidates) => ({
         choices: [
           candidateByUrl(candidates, rssUrl),
@@ -192,6 +217,7 @@ describe("runFeedsPreview", () => {
 
     const output = lines.join("\n");
     expect(exitCode).toBe(1);
+    expect(generator).not.toHaveBeenCalled();
     expect(output).toContain(ALL_EXTRACTION_FAILED_RESULT);
     expect(output).toContain(`${rssUrl}: too_short`);
     expect(output).toContain(`${atomUrl}: http_error`);
@@ -213,6 +239,90 @@ describe("runFeedsPreview", () => {
     expect(exitCode).toBe(1);
     expect(lines).toEqual(["Candidates: 0", NO_UNUSED_CANDIDATES_RESULT]);
     expect(selectRelevantCandidates).not.toHaveBeenCalled();
+  });
+
+  it("generates and prints a draft with the same writer input when draft mode is enabled", async () => {
+    const lines: string[] = [];
+    const fetcher = previewFetcher();
+    const generateDraft = vi.fn(async (input: WriterInput) => {
+      expect(input).toEqual({
+        topic: "Updated fallback — Atom Feed",
+        source: {
+          title: "Updated fallback",
+          url: fallbackUrl,
+          feedName: "Atom Feed",
+          publishedAt: new Date("2026-12-23T14:00:00.000Z").toISOString(),
+          text: expect.stringContaining("reports memory allocation hotspots"),
+        },
+      });
+      expect(JSON.stringify(input)).not.toContain("Content fallback summary.");
+      return draft;
+    });
+
+    const exitCode = await runFeedsPreview({
+      feedSources: feeds,
+      now: new Date("2026-12-24T12:00:00.000Z"),
+      fetcher,
+      includeDraft: true,
+      generateDraft,
+      selectRelevantCandidates: async (candidates) => ({
+        choices: [
+          candidateByUrl(candidates, rssUrl),
+          candidateByUrl(candidates, fallbackUrl),
+        ],
+        reason: "Runtime tooling update helps developers ship software.",
+      }),
+      log: (line) => lines.push(line),
+    });
+
+    const output = lines.join("\n");
+    expect(exitCode).toBe(0);
+    expect(generateDraft).toHaveBeenCalledOnce();
+    expect(output).toContain(`Title: ${draft.title}`);
+    expect(output).toContain(`Summary: ${draft.summary}`);
+    expect(output).toContain(`Content:\n${draft.content}`);
+  });
+
+  it("propagates writer failures in draft mode", async () => {
+    const lines: string[] = [];
+    const failure = new Error("Writer provider unavailable");
+    const generateDraft = vi.fn().mockRejectedValue(failure);
+
+    await expect(
+      runFeedsPreview({
+        feedSources: feeds,
+        now: new Date("2026-12-24T12:00:00.000Z"),
+        fetcher: previewFetcher(),
+        includeDraft: true,
+        generateDraft,
+        selectRelevantCandidates: async (candidates) => ({
+          choices: [candidateByUrl(candidates, fallbackUrl)],
+          reason: "Runtime tooling update helps developers ship software.",
+        }),
+        log: (line) => lines.push(line),
+      }),
+    ).rejects.toBe(failure);
+    expect(generateDraft).toHaveBeenCalledOnce();
+  });
+
+  it("rejects draft mode without a draft generator after extraction", async () => {
+    const lines: string[] = [];
+
+    await expect(
+      runFeedsPreview({
+        feedSources: feeds,
+        now: new Date("2026-12-24T12:00:00.000Z"),
+        fetcher: previewFetcher(),
+        includeDraft: true,
+        selectRelevantCandidates: async (candidates) => ({
+          choices: [candidateByUrl(candidates, fallbackUrl)],
+          reason: "Runtime tooling update helps developers ship software.",
+        }),
+        log: (line) => lines.push(line),
+      }),
+    ).rejects.toThrow(
+      "A draft generator is required when draft mode is enabled",
+    );
   });
 
   it("rejects when no feed items can be loaded", async () => {

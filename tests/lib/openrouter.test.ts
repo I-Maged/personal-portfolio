@@ -89,6 +89,28 @@ describe("generateArticleDraft", () => {
     expect(body.messages[1].content).toContain(
       "practical consequence for people building software",
     );
+    const systemPrompt = body.messages[0].content as string;
+    const userPrompt = body.messages[1].content as string;
+    const formattingRules = [
+      "at most once per paragraph",
+      "end of the paragraph it supports",
+      "paragraph's final sentence",
+      "Do not cite individual sentences",
+      "at most one [1] per paragraph",
+      "never on every sentence",
+      "content is the article body only",
+      "Never repeat the source title",
+      "trailing metadata line",
+      "never open with the source title",
+      "no headings of any kind",
+      "closing paragraph in plain prose",
+    ];
+    for (const rule of formattingRules) {
+      expect(systemPrompt).toContain(rule);
+      expect(userPrompt).toContain(rule);
+    }
+    expect(systemPrompt).not.toMatch(/cite every factual claim/i);
+    expect(userPrompt).not.toMatch(/cite every factual claim/i);
     expect(fetcher.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal);
   });
 

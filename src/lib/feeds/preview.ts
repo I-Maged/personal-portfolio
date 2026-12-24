@@ -1,6 +1,8 @@
+import type { ArticleDraft } from "@/lib/blog/article";
 import { loadRecentCandidates, tryExtractChoices } from "@/lib/feeds/collect";
 import type { RelevanceSelector } from "@/lib/feeds/relevance";
 import type { FeedSource } from "@/lib/feeds/sources";
+import type { WriterInput } from "@/lib/writers/types";
 
 export const NO_UNUSED_CANDIDATES_RESULT =
   "Result: no unused feed items were published in the last 48 hours";
@@ -13,6 +15,8 @@ export type PreviewOptions = {
   fetcher?: typeof fetch;
   loadUsedUrls?: (urls: string[]) => Promise<ReadonlySet<string>>;
   selectRelevantCandidates: RelevanceSelector;
+  includeDraft?: boolean;
+  generateDraft?: (input: WriterInput) => Promise<ArticleDraft>;
   log?: (line: string) => void;
 };
 
@@ -67,8 +71,31 @@ export async function runFeedsPreview(options: PreviewOptions): Promise<0 | 1> {
     return 1;
   }
 
-  log(
-    `\nResult: selected ${extraction.selected.item.title} (${extraction.selected.item.url}), ${extraction.selected.text.length} chars`,
-  );
+  const { item, text } = extraction.selected;
+  log(`\nResult: selected ${item.title} (${item.url}), ${text.length} chars`);
+
+  if (options.includeDraft) {
+    if (!options.generateDraft) {
+      throw new Error(
+        "A draft generator is required when draft mode is enabled",
+      );
+    }
+
+    const draft = await options.generateDraft({
+      topic: `${item.title} \u2014 ${item.feedName}`,
+      source: {
+        title: item.title,
+        url: item.url,
+        feedName: item.feedName,
+        publishedAt: item.publishedAt.toISOString(),
+        text,
+      },
+    });
+
+    log(`Title: ${draft.title}`);
+    log(`Summary: ${draft.summary}`);
+    log(`Content:\n${draft.content}`);
+  }
+
   return 0;
 }
