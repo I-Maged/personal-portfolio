@@ -122,6 +122,13 @@ and extraction path against the current env, then prints the candidate count,
 gate choices and reason, extraction result with text length, or the skip reason.
 It does not touch `generation_runs`, articles, or other database rows.
 
+To also run the configured writer on the extracted source and print the draft
+title, summary, and content without saving anything, run:
+
+```bash
+npm run feeds:preview -- --draft
+```
+
 ## Useful commands
 
 ```bash

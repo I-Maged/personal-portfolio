@@ -2,7 +2,10 @@ import { config } from "dotenv";
 import { Client } from "pg";
 import { runFeedsPreview } from "@/lib/feeds/preview";
 import { resolveFeedSources } from "@/lib/feeds/sources";
-import { selectRelevantCandidates } from "@/lib/writers/provider";
+import {
+  generateArticleDraft,
+  selectRelevantCandidates,
+} from "@/lib/writers/provider";
 
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
@@ -27,11 +30,15 @@ async function loadUsedUrls(urls: string[]): Promise<ReadonlySet<string>> {
 }
 
 async function main(): Promise<void> {
+  const includeDraft = process.argv.slice(2).includes("--draft");
+
   process.exitCode = await runFeedsPreview({
     feedSources: resolveFeedSources(),
     now: new Date(),
     loadUsedUrls,
     selectRelevantCandidates,
+    includeDraft,
+    generateDraft: generateArticleDraft,
   });
 }
 
