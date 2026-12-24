@@ -11,10 +11,10 @@ export function getRelevanceLabel(similarity: number): RelevanceLabel {
   if (!Number.isFinite(similarity)) {
     return "Weak match";
   }
-  if (similarity >= 0.35) {
+  if (similarity >= 0.6) {
     return "Strong match";
   }
-  if (similarity >= 0.12) {
+  if (similarity >= 0.45) {
     return "Possible match";
   }
   return "Weak match";

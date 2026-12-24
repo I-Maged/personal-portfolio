@@ -3,15 +3,15 @@ import { formatSimilarityScore, getRelevanceLabel } from "@/lib/blog/relevance";
 
 describe("getRelevanceLabel", () => {
   it("describes a high similarity as a strong match", () => {
-    expect(getRelevanceLabel(0.36)).toBe("Strong match");
+    expect(getRelevanceLabel(0.62)).toBe("Strong match");
   });
 
   it("describes a borderline similarity as a possible match", () => {
-    expect(getRelevanceLabel(0.15)).toBe("Possible match");
+    expect(getRelevanceLabel(0.55)).toBe("Possible match");
   });
 
   it("describes a low similarity as a weak match", () => {
-    expect(getRelevanceLabel(0.05)).toBe("Weak match");
+    expect(getRelevanceLabel(0.36)).toBe("Weak match");
   });
 
   it("treats a non-finite similarity as a weak match", () => {

@@ -16,10 +16,12 @@ function createDependencies(
   overrides: Partial<GenerationDependencies> = {},
 ): GenerationDependencies {
   return {
-    embeddingModel: "test-embedding-model",
     claimRun: vi.fn(async () => ({ id: "run-id" })),
     writeArticle: vi.fn(async () => draft),
-    embed: vi.fn(async () => [0.1, -0.2]),
+    embed: vi.fn(async () => ({
+      embedding: [0.1, -0.2],
+      model: "test-embedding-model",
+    })),
     persistDraft: vi.fn(async () => ({
       id: "article-id",
       slug: "developer-update-2026-11-30",
@@ -68,6 +70,7 @@ describe("generateScheduledArticle", () => {
         runDate: new Date("2026-11-30T00:00:00.000Z"),
         draft,
         embedding: [0.1, -0.2],
+        embeddingModel: "test-embedding-model",
       }),
     );
   });

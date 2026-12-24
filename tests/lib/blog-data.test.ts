@@ -13,7 +13,7 @@ const { mocks } = vi.hoisted(() => ({
     articleFindFirst: vi.fn(),
     runFindMany: vi.fn(),
     queryRaw: vi.fn(),
-    generateEmbedding: vi.fn(),
+    embedText: vi.fn(),
     cacheLife: vi.fn(),
   },
 }));
@@ -29,8 +29,8 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/openrouter", () => ({
-  generateEmbedding: mocks.generateEmbedding,
+vi.mock("@/lib/embeddings/provider", () => ({
+  embedText: mocks.embedText,
 }));
 
 vi.mock("next/cache", () => ({ cacheLife: mocks.cacheLife }));
@@ -39,13 +39,14 @@ describe("blog data access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.SEARCH_MIN_SIMILARITY;
-    process.env.OPENROUTER_API_KEY = "test-key";
-    process.env.OPENROUTER_EMBEDDING_MODEL = "test-embedding-model";
     mocks.articleFindMany.mockResolvedValue([]);
     mocks.articleFindFirst.mockResolvedValue(null);
     mocks.runFindMany.mockResolvedValue([]);
     mocks.queryRaw.mockResolvedValue([]);
-    mocks.generateEmbedding.mockResolvedValue([0.25, -0.5]);
+    mocks.embedText.mockResolvedValue({
+      embedding: [0.25, -0.5],
+      model: "test-embedding-model",
+    });
   });
 
   it("lists only published articles with their sources", async () => {
@@ -89,7 +90,7 @@ describe("blog data access", () => {
   describe("searchPublishedArticles", () => {
     it("skips embedding and SQL for an empty query", async () => {
       await expect(searchPublishedArticles("   ")).resolves.toEqual([]);
-      expect(mocks.generateEmbedding).not.toHaveBeenCalled();
+      expect(mocks.embedText).not.toHaveBeenCalled();
       expect(mocks.queryRaw).not.toHaveBeenCalled();
     });
 
@@ -100,18 +101,15 @@ describe("blog data access", () => {
       expect(mocks.queryRaw).not.toHaveBeenCalled();
     });
 
-    it("requires the embedding credentials", async () => {
-      delete process.env.OPENROUTER_API_KEY;
-      await expect(searchPublishedArticles("runtime")).rejects.toThrow(
-        "Semantic search requires OPENROUTER_API_KEY and OPENROUTER_EMBEDDING_MODEL",
+    it("propagates embedding provider configuration errors without running SQL", async () => {
+      mocks.embedText.mockRejectedValue(
+        new Error("Cloudflare embedding configuration is incomplete"),
       );
 
-      process.env.OPENROUTER_API_KEY = "test-key";
-      delete process.env.OPENROUTER_EMBEDDING_MODEL;
       await expect(searchPublishedArticles("runtime")).rejects.toThrow(
-        "Semantic search requires OPENROUTER_API_KEY and OPENROUTER_EMBEDDING_MODEL",
+        "Cloudflare embedding configuration is incomplete",
       );
-      expect(mocks.generateEmbedding).not.toHaveBeenCalled();
+      expect(mocks.queryRaw).not.toHaveBeenCalled();
     });
 
     it("embeds the trimmed query and restricts SQL to published, matching vectors", async () => {
@@ -131,15 +129,13 @@ describe("blog data access", () => {
         searchPublishedArticles("  runtime updates  "),
       ).resolves.toBe(results);
 
-      expect(mocks.generateEmbedding).toHaveBeenCalledWith("runtime updates", {
-        apiKey: "test-key",
-        model: "test-embedding-model",
-      });
+      expect(mocks.embedText).toHaveBeenCalledWith("runtime updates");
       expect(mocks.queryRaw).toHaveBeenCalledOnce();
       const [strings, vector, query, model, dimensions, minSimilarity, limit] =
         mocks.queryRaw.mock.calls[0]!;
       const sql = Array.from(strings as string[]).join(" ");
       expect(sql).toContain("WHERE articles.status = 'published'");
+      expect(sql).toContain("AND article_embeddings.embedding_model =");
       expect(sql).toContain("WHERE similarity >=");
       expect(sql).toContain("ORDER BY similarity DESC");
       expect(sql).toContain("LIMIT");
@@ -147,7 +143,7 @@ describe("blog data access", () => {
       expect(query).toBe("runtime updates");
       expect(model).toBe("test-embedding-model");
       expect(dimensions).toBe(2);
-      expect(minSimilarity).toBe(0.1);
+      expect(minSimilarity).toBe(0.5);
       expect(limit).toBe(5);
     });
 
@@ -174,7 +170,7 @@ describe("blog data access", () => {
 
       await searchPublishedArticles("runtime");
 
-      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.1);
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.5);
     });
   });
 
