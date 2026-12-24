@@ -40,10 +40,13 @@ the journal at `/blog`, and the private review page at `/admin`.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key used by the server-side Auth client. Never put a secret/service-role key in a `NEXT_PUBLIC_` variable.                                                                 |
 | `ADMIN_EMAIL`                          | The single email address allowed into `/admin`. Create its Supabase Auth user separately.                                                                                                       |
 | `CRON_SECRET`                          | Random secret used to authenticate the scheduled generation route. Configure the same value in Vercel.                                                                                          |
-| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key.                                                                                                                                                                 |
-| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles. Choose a currently available model in your OpenRouter account.                                                                                    |
+| `FEED_SOURCES`                         | Optional comma-separated RSS/Atom feed URLs overriding the built-in developer feed list in `src/lib/feeds/sources.ts`. Leave blank to use the defaults.                                         |
+| `WRITER_PROVIDER`                      | Article writer provider: `gemini` (default) or `openrouter` (fallback).                                                                                                                         |
+| `WRITER_MODEL`                         | Gemini model id used to draft articles when `WRITER_PROVIDER=gemini`. Must start with `gemini`.                                                                                                 |
+| `GEMINI_API_KEY`                       | Server-only Gemini API key used by the default writer. No search tool is enabled; drafts are written only from fetched feed article text.                                                       |
+| `OPENROUTER_API_KEY`                   | Server-only OpenRouter API key used by the writer fallback and the OpenRouter embedding fallback.                                                                                               |
+| `OPENROUTER_WRITER_MODEL`              | OpenRouter chat model used to draft articles only when `WRITER_PROVIDER=openrouter`. Choose a currently available model in your OpenRouter account.                                             |
 | `OPENROUTER_EMBEDDING_MODEL`           | Embedding model used only when `EMBEDDING_PROVIDER=openrouter`. Keep this stable unless you plan to re-embed existing articles.                                                                 |
-| `OPENROUTER_ENABLE_WEB_SEARCH`         | Must be `true` to generate articles. Defaults to `false` as OpenRouter's web-search plugin may be billed separately from model usage.                                                           |
 | `EMBEDDING_PROVIDER`                   | Embedding provider: `cloudflare` (default) or `openrouter` (fallback).                                                                                                                          |
 | `EMBEDDING_MODEL`                      | Cloudflare Workers AI embedding model. Defaults to `@cf/baai/bge-m3`; ignored by the OpenRouter fallback.                                                                                       |
 | `CLOUDFLARE_ACCOUNT_ID`                | Cloudflare account ID used for Workers AI embeddings.                                                                                                                                           |
@@ -64,9 +67,37 @@ regardless of status, in place.
 - Vercel calls `/api/cron/generate` daily at `10:00 UTC` (`12:00` at fixed
   GMT+2). The route requires `Authorization: Bearer <CRON_SECRET>`.
 - Each UTC date is idempotent: a completed daily run is not generated twice;
-  failed or stale runs can be retried.
-- The writer uses OpenRouter's web-search plugin and saves the draft, its
-  validated source links, and its embedding in one database transaction.
+  failed or stale runs can be retried. A day where the relevance gate finds no
+  suitable story is recorded as `skipped` with the reason and no article.
+- The default writer collects candidate stories from developer RSS/Atom feeds:
+  GitHub Blog, InfoQ, The New Stack, Cloudflare Blog, and Simon Willison
+  (editable in `src/lib/feeds/sources.ts`, or override with `FEED_SOURCES`).
+  Feeds are fetched directly; no search API is used. A broken feed is logged and
+  skipped without failing the run.
+- Only items published in the last 48 hours are kept, URLs already stored in
+  `article_sources` are skipped, and candidates are ranked newest first.
+- A relevance gate makes one cheap model call over up to 15 candidates using an
+  explicit developer beat definition: AI, software engineering, developer tools,
+  infrastructure, and programming languages, excluding general news, politics,
+  history, and business-only stories. It returns up to three ordered choices
+  with a one-line reason, or none. If none fit, the run ends as skipped with the
+  gate reason and no article.
+- For the gate’s ordered choices, the item URL is fetched and readable article
+  text is extracted and capped at 12,000 characters. Extraction must yield at
+  least 500 characters; otherwise the next gate choice is tried, up to the top
+  three. The feed summary is never used as article content.
+- The writer receives the extracted source text and metadata, writes for a
+  developer audience, and must state the practical consequence for people
+  building software. It returns JSON `{ title, summary, content, sources }`
+  citing the supplied source. Source URLs always come from the selected feed
+  item, never from model output.
+- Set `WRITER_PROVIDER=openrouter` to use the OpenRouter fallback for both the
+  relevance gate and the writer with the same prompts. No web-search plugin is
+  enabled.
+- The draft, its validated source links, and its embedding are saved in one
+  database transaction.
+- `/api/cron/generate` allows up to 120 seconds for feed fetches, candidate
+  extraction, and generation.
 - Sign in at `/admin` using the Supabase Auth user whose email exactly matches
   `ADMIN_EMAIL`. Review sources and content before publishing or archiving.
 - Public listing, article pages, and semantic search include published articles
@@ -75,13 +106,26 @@ regardless of status, in place.
   embedding similarity clears the configured cutoff or their title/summary
   matches the query as keywords, so unrelated queries return no matches.
 
-The search plugin is a separate potential cost even when using a free chat
-model. Keep `OPENROUTER_ENABLE_WEB_SEARCH=false` until you have checked
-OpenRouter's current pricing and explicitly decided to enable it.
+The daily run fetches public RSS/Atom feeds and article pages directly and sends
+that extracted text to the configured writer model. Gemini and OpenRouter usage
+are billed according to their current API pricing and limits; review those
+limits before enabling the daily run.
+
+To tune the beat or feeds without writing anything, run:
+
+```bash
+npm run feeds:preview
+```
+
+It runs the real feed fetch, 48-hour filter, dedupe, ranking, relevance gate,
+and extraction path against the current env, then prints the candidate count,
+gate choices and reason, extraction result with text length, or the skip reason.
+It does not touch `generation_runs`, articles, or other database rows.
 
 ## Useful commands
 
 ```bash
+npm run feeds:preview
 npm run db:generate
 npm run db:migrate:dev
 npm run db:migrate:deploy

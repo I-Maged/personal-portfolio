@@ -1,5 +1,6 @@
 import "server-only";
-import { generateArticleDraft } from "@/lib/openrouter";
+import type { ArticleWriteResult } from "@/lib/blog/generation-workflow";
+import { writeDailyArticleFromFeeds } from "@/lib/blog/daily-writer";
 import { embedText } from "@/lib/embeddings/provider";
 import { prisma } from "@/lib/prisma";
 import { createArticleSlug, serializeEmbedding } from "@/lib/blog/storage";
@@ -120,6 +121,21 @@ async function persistDraft(
   });
 }
 
+async function markRunSkipped(runId: string, reason: string): Promise<void> {
+  const result = await prisma.generationRun.updateMany({
+    where: { id: runId, status: "running" },
+    data: {
+      status: "skipped",
+      finishedAt: new Date(),
+      error: reason.slice(0, 1000),
+    },
+  });
+
+  if (result.count !== 1) {
+    throw new Error("The skipped daily generation run could not be recorded");
+  }
+}
+
 async function markRunFailed(runId: string, error: unknown): Promise<void> {
   const result = await prisma.generationRun.updateMany({
     where: { id: runId, status: "running" },
@@ -139,33 +155,16 @@ async function markRunFailed(runId: string, error: unknown): Promise<void> {
 }
 
 export async function runDailyArticle(): Promise<GenerationResult> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const writerModel = process.env.OPENROUTER_WRITER_MODEL;
-  const webSearchEnabled = process.env.OPENROUTER_ENABLE_WEB_SEARCH === "true";
-
-  if (!apiKey || !writerModel) {
-    throw new Error(
-      "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before generating articles",
-    );
-  }
-  if (!webSearchEnabled) {
-    throw new Error(
-      "Set OPENROUTER_ENABLE_WEB_SEARCH=true to enable the billable web-search plugin",
-    );
-  }
-
   const dependencies: GenerationDependencies = {
     claimRun: claimDailyRun,
-    writeArticle: (topic) =>
-      generateArticleDraft(topic, {
-        apiKey,
-        model: writerModel,
-        webSearchEnabled,
-      }),
+    writeArticle: () => writeDailyArticleFromFeeds(),
     embed: embedText,
     persistDraft,
+    markSkipped: markRunSkipped,
     markFailed: markRunFailed,
   };
 
   return generateScheduledArticle(dependencies);
 }
+
+export type { ArticleWriteResult };

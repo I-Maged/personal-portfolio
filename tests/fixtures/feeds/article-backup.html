@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Another readable article</title>
+  </head>
+  <body>
+    <article>
+      <h1>Another readable article</h1>
+      <p>
+        This backup article explains how a developer tool now reports memory
+        allocation hotspots with stack traces. The feature groups allocations by
+        call site and shows which frames retain objects after a request has
+        completed. Developers can use the report to find caches that grow
+        without a bound and event listeners that are never removed.
+      </p>
+      <p>
+        The report can be captured in production with a small sampling rate so
+        that overhead stays predictable. The documentation recommends comparing
+        two captures taken several minutes apart instead of inspecting a single
+        snapshot. That comparison highlights objects that keep accumulating and
+        makes it easier to distinguish normal warmup from a leak that grows with
+        traffic.
+      </p>
+      <p>
+        The tool is available as an optional command in the latest release and
+        writes a portable report file. Teams can archive that file with their
+        incident notes or attach it to a bug report without including customer
+        data. The release notes include examples for common web frameworks.
+      </p>
+    </article>
+  </body>
+</html>

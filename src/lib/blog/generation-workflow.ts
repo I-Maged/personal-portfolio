@@ -1,16 +1,12 @@
 import type { ArticleDraft } from "@/lib/blog/article";
 import type { EmbeddingResult } from "@/lib/embeddings/provider";
 
-const DAILY_TOPICS = [
-  "AI tools and models that affect software developers",
-  "software engineering practices and programming languages",
-  "developer tools and open-source projects",
-  "cloud infrastructure and platform engineering",
-  "practical applications of AI in software development",
-];
-
 type ClaimedRun = { id: string };
 type GeneratedArticle = { id: string; slug: string; title: string };
+
+export type ArticleWriteResult =
+  | { status: "written"; draft: ArticleDraft }
+  | { status: "skipped"; reason: string };
 
 export type PersistDraftInput = {
   runId: string;
@@ -22,14 +18,16 @@ export type PersistDraftInput = {
 
 export type GenerationDependencies = {
   claimRun: (runDate: Date) => Promise<ClaimedRun | null>;
-  writeArticle: (topic: string) => Promise<ArticleDraft>;
+  writeArticle: () => Promise<ArticleWriteResult>;
   embed: (text: string) => Promise<EmbeddingResult>;
   persistDraft: (input: PersistDraftInput) => Promise<GeneratedArticle>;
+  markSkipped: (runId: string, reason: string) => Promise<void>;
   markFailed: (runId: string, error: unknown) => Promise<void>;
 };
 
 export type GenerationResult =
-  { status: "skipped" } | { status: "completed"; article: GeneratedArticle };
+  | { status: "skipped"; reason?: string }
+  | { status: "completed"; article: GeneratedArticle };
 
 function getRunDate(now: Date): Date {
   if (Number.isNaN(now.getTime())) {
@@ -39,11 +37,6 @@ function getRunDate(now: Date): Date {
   return new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   );
-}
-
-function getDailyTopic(runDate: Date): string {
-  const dayNumber = Math.floor(runDate.getTime() / 86_400_000);
-  return DAILY_TOPICS[dayNumber % DAILY_TOPICS.length]!;
 }
 
 export async function generateScheduledArticle(
@@ -57,7 +50,13 @@ export async function generateScheduledArticle(
   }
 
   try {
-    const draft = await dependencies.writeArticle(getDailyTopic(runDate));
+    const writeResult = await dependencies.writeArticle();
+    if (writeResult.status === "skipped") {
+      await dependencies.markSkipped(run.id, writeResult.reason);
+      return { status: "skipped", reason: writeResult.reason };
+    }
+
+    const draft = writeResult.draft;
     const { embedding, model } = await dependencies.embed(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Long article page</title>
+    <script>
+      window.__tracking = "do not include this script";
+    </script>
+  </head>
+  <body>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/about">About</a>
+    </nav>
+    <main>
+      <article>
+        <h1>A practical runtime update</h1>
+        <p>
+          The runtime team released an update that reduces startup work by
+          loading only the modules an application actually needs during the
+          first phase of boot. Applications that use the new lazy module loading
+          path can avoid parsing and compiling large parts of their dependency
+          graph before the first request is served. The change is aimed at
+          production services that start many short-lived processes and at
+          command line tools where startup latency is visible to users.
+        </p>
+        <p>
+          Early measurements shared by the team show startup time dropping by
+          roughly one fifth for a large web service. The improvement depends on
+          how much of the application remains unused during startup, so smaller
+          applications may see a much smaller benefit. The team also notes that
+          lazy loading can move work to the first request instead of removing
+          it, which means operators should measure complete request handling
+          time rather than only process startup time.
+        </p>
+        <p>
+          Migration requires enabling the new loader flag and checking that
+          dynamic imports keep their expected order. Most applications can adopt
+          the feature without code changes, but applications that rely on import
+          side effects during startup should audit those modules first. The
+          feature is available in the current stable release and is enabled by
+          default for new projects.
+        </p>
+      </article>
+    </main>
+    <aside>
+      <h2>Related links</h2>
+      <p>This sidebar is not part of the article body.</p>
+    </aside>
+    <footer>
+      <p>Copyright example publisher.</p>
+    </footer>
+  </body>
+</html>

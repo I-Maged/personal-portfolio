@@ -17,7 +17,10 @@ function createDependencies(
 ): GenerationDependencies {
   return {
     claimRun: vi.fn(async () => ({ id: "run-id" })),
-    writeArticle: vi.fn(async () => draft),
+    writeArticle: vi.fn(async () => ({
+      status: "written" as const,
+      draft,
+    })),
     embed: vi.fn(async () => ({
       embedding: [0.1, -0.2],
       model: "test-embedding-model",
@@ -27,6 +30,7 @@ function createDependencies(
       slug: "developer-update-2026-11-30",
       title: draft.title,
     })),
+    markSkipped: vi.fn(async () => undefined),
     markFailed: vi.fn(async () => undefined),
     ...overrides,
   };
@@ -61,6 +65,7 @@ describe("generateScheduledArticle", () => {
       article: { id: "article-id" },
     });
     expect(dependencies.writeArticle).toHaveBeenCalledOnce();
+    expect(dependencies.writeArticle).toHaveBeenCalledWith();
     expect(dependencies.embed).toHaveBeenCalledWith(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );
@@ -73,6 +78,27 @@ describe("generateScheduledArticle", () => {
         embeddingModel: "test-embedding-model",
       }),
     );
+  });
+
+  it("marks the claimed run skipped with the reason and writes no article when the gate chooses none", async () => {
+    const reason = "No recent item fits the developer beat.";
+    const dependencies = createDependencies({
+      writeArticle: vi.fn(async () => ({
+        status: "skipped" as const,
+        reason,
+      })),
+    });
+
+    await expect(
+      generateScheduledArticle(
+        dependencies,
+        new Date("2026-11-30T10:00:00.000Z"),
+      ),
+    ).resolves.toEqual({ status: "skipped", reason });
+    expect(dependencies.markSkipped).toHaveBeenCalledWith("run-id", reason);
+    expect(dependencies.markFailed).not.toHaveBeenCalled();
+    expect(dependencies.embed).not.toHaveBeenCalled();
+    expect(dependencies.persistDraft).not.toHaveBeenCalled();
   });
 
   it("marks the claimed run failed and rethrows provider errors", async () => {
@@ -113,38 +139,6 @@ describe("generateScheduledArticle", () => {
     expect(dependencies.claimRun).toHaveBeenCalledWith(
       new Date("2026-11-30T00:00:00.000Z"),
     );
-  });
-
-  it("rotates the daily topic across dates but keeps it stable within a UTC day", async () => {
-    const first = createDependencies();
-    const second = createDependencies();
-    const sameDayLater = createDependencies();
-    const knownTopics = [
-      "AI tools and models that affect software developers",
-      "software engineering practices and programming languages",
-      "developer tools and open-source projects",
-      "cloud infrastructure and platform engineering",
-      "practical applications of AI in software development",
-    ];
-
-    await generateScheduledArticle(first, new Date("2026-11-30T01:00:00.000Z"));
-    await generateScheduledArticle(
-      second,
-      new Date("2026-12-01T01:00:00.000Z"),
-    );
-    await generateScheduledArticle(
-      sameDayLater,
-      new Date("2026-11-30T22:00:00.000Z"),
-    );
-
-    const firstTopic = vi.mocked(first.writeArticle).mock.calls[0]![0];
-    const secondTopic = vi.mocked(second.writeArticle).mock.calls[0]![0];
-    const sameDayTopic = vi.mocked(sameDayLater.writeArticle).mock.calls[0]![0];
-
-    expect(knownTopics).toContain(firstTopic);
-    expect(knownTopics).toContain(secondTopic);
-    expect(firstTopic).not.toBe(secondTopic);
-    expect(sameDayTopic).toBe(firstTopic);
   });
 
   it("reports both errors when marking the run failed also fails", async () => {

@@ -1,13 +1,15 @@
-import { parseArticleDraft, type ArticleDraft } from "@/lib/blog/article";
+import type { ArticleDraft } from "@/lib/blog/article";
+import { parseSourceGroundedDraft } from "@/lib/writers/draft";
+import {
+  ARTICLE_SYSTEM_INSTRUCTION,
+  buildArticlePrompt,
+} from "@/lib/writers/prompts";
+import type { WriterInput } from "@/lib/writers/types";
 
 type OpenRouterOptions = {
   apiKey: string;
   model: string;
   fetcher?: typeof fetch;
-};
-
-type ArticleGenerationOptions = OpenRouterOptions & {
-  webSearchEnabled: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -23,16 +25,10 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export async function generateArticleDraft(
-  topic: string,
-  options: ArticleGenerationOptions,
+  input: WriterInput,
+  options: OpenRouterOptions,
 ): Promise<ArticleDraft> {
-  if (!options.webSearchEnabled) {
-    throw new Error(
-      "Web search is disabled; enable it explicitly before generating articles",
-    );
-  }
-
-  if (!options.apiKey || !options.model || !topic.trim()) {
+  if (!options.apiKey || !options.model || !input.topic.trim()) {
     throw new Error("OpenRouter writing configuration is incomplete");
   }
 
@@ -51,16 +47,14 @@ export async function generateArticleDraft(
         // max_tokens: 1200,
         max_tokens: 8192,
         // include_reasoning: false,
-        plugins: [{ id: "web", max_results: 5 }],
         messages: [
           {
             role: "system",
-            content:
-              "Write a concise, accurate technology article grounded only in the web search results. Return valid JSON with exactly these fields: title, summary, content, sources. The content is Markdown and must use numbered citations like [1]. Each source has a title and the exact URL from the search results. Do not invent URLs or facts, and do not include code fences around the JSON.",
+            content: ARTICLE_SYSTEM_INSTRUCTION,
           },
           {
             role: "user",
-            content: `Write a short technology article about: ${topic.trim()}. Aim for 250-500 words, explain why the development matters to software developers, and cite factual claims.`,
+            content: buildArticlePrompt(input),
           },
         ],
       }),
@@ -87,7 +81,7 @@ export async function generateArticleDraft(
     throw new Error("OpenRouter returned an incomplete writing response");
   }
 
-  return parseArticleDraft(message.content, message.annotations);
+  return parseSourceGroundedDraft(message.content, input.source);
 }
 
 export async function generateEmbedding(

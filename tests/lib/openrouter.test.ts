@@ -1,58 +1,53 @@
 import { describe, expect, it, vi } from "vitest";
 import { generateArticleDraft, generateEmbedding } from "@/lib/openrouter";
+import { modelDraft, writerInput } from "../helpers/writer";
 
-const generatedContent = JSON.stringify({
-  title: "A useful runtime update",
-  summary: "What changed and why developers should care.",
-  content: "The update reduces unnecessary startup work. [1]",
-  sources: [{ title: "Runtime update", url: "https://example.com/runtime" }],
-});
-
-const annotations = [
-  {
-    type: "url_citation",
-    url_citation: {
-      title: "Runtime update",
-      url: "https://example.com/runtime",
-    },
-  },
-];
+const generatedContent = JSON.stringify(modelDraft);
 
 const writingOptions = {
   apiKey: "test-key",
   model: "test-model",
-  webSearchEnabled: true,
 };
 
 describe("generateArticleDraft", () => {
-  it("does not make a billable web-search request unless explicitly enabled", async () => {
-    const fetcher = vi.fn();
-
-    await expect(
-      generateArticleDraft("developer tools", {
-        ...writingOptions,
-        webSearchEnabled: false,
-        fetcher,
-      }),
-    ).rejects.toThrow("Web search is disabled");
-
-    expect(fetcher).not.toHaveBeenCalled();
-  });
-
-  it("parses a structured article and verifies sources against search citations", async () => {
+  it("parses an article and uses code-provided sources instead of annotations", async () => {
     const fetcher = vi.fn().mockResolvedValue(
       Response.json({
-        choices: [{ message: { content: generatedContent, annotations } }],
+        choices: [
+          {
+            message: {
+              content: generatedContent,
+              annotations: [
+                {
+                  type: "url_citation",
+                  url_citation: {
+                    title: "Untrusted annotation",
+                    url: "https://untrusted.example/story",
+                  },
+                },
+              ],
+            },
+          },
+        ],
       }),
     );
 
-    const article = await generateArticleDraft("developer tools", {
+    const article = await generateArticleDraft(writerInput, {
       ...writingOptions,
       fetcher,
     });
 
-    expect(article.title).toBe("A useful runtime update");
-    expect(article.sources[0]?.url).toBe("https://example.com/runtime");
+    expect(article).toEqual({
+      title: modelDraft.title,
+      summary: modelDraft.summary,
+      content: modelDraft.content,
+      sources: [
+        {
+          title: writerInput.source.title,
+          url: writerInput.source.url,
+        },
+      ],
+    });
     expect(fetcher).toHaveBeenCalledWith(
       "https://openrouter.ai/api/v1/chat/completions",
       expect.objectContaining({
@@ -64,14 +59,14 @@ describe("generateArticleDraft", () => {
     );
   });
 
-  it("sends the writer model, web-search plugin, and trimmed topic in the request", async () => {
+  it("sends the model, output limits, and source-grounded prompt without web search plugins", async () => {
     const fetcher = vi.fn().mockResolvedValue(
       Response.json({
-        choices: [{ message: { content: generatedContent, annotations } }],
+        choices: [{ message: { content: generatedContent } }],
       }),
     );
 
-    await generateArticleDraft("  developer tools  ", {
+    await generateArticleDraft(writerInput, {
       ...writingOptions,
       fetcher,
     });
@@ -81,13 +76,19 @@ describe("generateArticleDraft", () => {
       model: "test-model",
       temperature: 0.5,
       max_tokens: 8192,
-      plugins: [{ id: "web", max_results: 5 }],
     });
-    expect(body.messages[0].role).toBe("system");
-    expect(body.messages[1]).toEqual({
-      role: "user",
-      content: expect.stringContaining("about: developer tools."),
+    expect(body.plugins).toBeUndefined();
+    expect(body.messages[0]).toEqual({
+      role: "system",
+      content: expect.stringContaining("provided source text"),
     });
+    expect(body.messages[1].role).toBe("user");
+    expect(body.messages[1].content).toContain(writerInput.source.text);
+    expect(body.messages[1].content).toContain(writerInput.source.url);
+    expect(body.messages[1].content).toContain("developer audience");
+    expect(body.messages[1].content).toContain(
+      "practical consequence for people building software",
+    );
     expect(fetcher.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -99,11 +100,14 @@ describe("generateArticleDraft", () => {
       { ...writingOptions, model: "" },
     ]) {
       await expect(
-        generateArticleDraft("developer tools", { ...options, fetcher }),
+        generateArticleDraft(writerInput, { ...options, fetcher }),
       ).rejects.toThrow("OpenRouter writing configuration is incomplete");
     }
     await expect(
-      generateArticleDraft("   ", { ...writingOptions, fetcher }),
+      generateArticleDraft(
+        { ...writerInput, topic: "   " },
+        { ...writingOptions, fetcher },
+      ),
     ).rejects.toThrow("OpenRouter writing configuration is incomplete");
 
     expect(fetcher).not.toHaveBeenCalled();
@@ -115,7 +119,7 @@ describe("generateArticleDraft", () => {
       .mockResolvedValue(new Response("fail", { status: 500 }));
 
     await expect(
-      generateArticleDraft("developer tools", { ...writingOptions, fetcher }),
+      generateArticleDraft(writerInput, { ...writingOptions, fetcher }),
     ).rejects.toThrow("OpenRouter writing request failed (500)");
   });
 
@@ -134,7 +138,7 @@ describe("generateArticleDraft", () => {
     for (const response of cases) {
       const fetcher = vi.fn().mockResolvedValue(response);
       await expect(
-        generateArticleDraft("developer tools", { ...writingOptions, fetcher }),
+        generateArticleDraft(writerInput, { ...writingOptions, fetcher }),
       ).rejects.toThrow(/malformed JSON|incomplete writing response/);
     }
   });

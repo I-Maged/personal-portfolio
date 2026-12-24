@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Atom</title>
+  <id>https://atom.example/</id>
+  <updated>2026-12-24T07:00:00Z</updated>
+  <entry>
+    <title>Atom story</title>
+    <link rel="alternate" href="/posts/atom-story" />
+    <link rel="self" href="/posts/atom-story.xml" />
+    <id>tag:atom.example,2026:atom-story</id>
+    <published>2026-12-24T06:30:00Z</published>
+    <updated>2026-12-24T07:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Atom summary.&lt;/p&gt;</summary>
+  </entry>
+  <entry>
+    <title>Entry missing link</title>
+    <id>tag:atom.example,2026:no-link</id>
+    <published>2026-12-24T05:00:00Z</published>
+  </entry>
+  <entry>
+    <title>Updated fallback</title>
+    <link href="https://atom.example/fallback" />
+    <id>tag:atom.example,2026:fallback</id>
+    <updated>2026-12-23T14:00:00Z</updated>
+    <content type="html">&lt;p&gt;Content fallback summary.&lt;/p&gt;</content>
+  </entry>
+</feed>
