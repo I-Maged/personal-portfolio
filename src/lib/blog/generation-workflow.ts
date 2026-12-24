@@ -1,14 +1,6 @@
 import type { ArticleDraft } from "@/lib/blog/article";
 import type { EmbeddingResult } from "@/lib/embeddings/provider";
 
-const DAILY_TOPICS = [
-  "AI tools and models that affect software developers",
-  "software engineering practices and programming languages",
-  "developer tools and open-source projects",
-  "cloud infrastructure and platform engineering",
-  "practical applications of AI in software development",
-];
-
 type ClaimedRun = { id: string };
 type GeneratedArticle = { id: string; slug: string; title: string };
 
@@ -22,7 +14,7 @@ export type PersistDraftInput = {
 
 export type GenerationDependencies = {
   claimRun: (runDate: Date) => Promise<ClaimedRun | null>;
-  writeArticle: (topic: string) => Promise<ArticleDraft>;
+  writeArticle: () => Promise<ArticleDraft>;
   embed: (text: string) => Promise<EmbeddingResult>;
   persistDraft: (input: PersistDraftInput) => Promise<GeneratedArticle>;
   markFailed: (runId: string, error: unknown) => Promise<void>;
@@ -41,11 +33,6 @@ function getRunDate(now: Date): Date {
   );
 }
 
-function getDailyTopic(runDate: Date): string {
-  const dayNumber = Math.floor(runDate.getTime() / 86_400_000);
-  return DAILY_TOPICS[dayNumber % DAILY_TOPICS.length]!;
-}
-
 export async function generateScheduledArticle(
   dependencies: GenerationDependencies,
   now: Date = new Date(),
@@ -57,7 +44,7 @@ export async function generateScheduledArticle(
   }
 
   try {
-    const draft = await dependencies.writeArticle(getDailyTopic(runDate));
+    const draft = await dependencies.writeArticle();
     const { embedding, model } = await dependencies.embed(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );

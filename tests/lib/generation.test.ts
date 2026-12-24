@@ -61,6 +61,7 @@ describe("generateScheduledArticle", () => {
       article: { id: "article-id" },
     });
     expect(dependencies.writeArticle).toHaveBeenCalledOnce();
+    expect(dependencies.writeArticle).toHaveBeenCalledWith();
     expect(dependencies.embed).toHaveBeenCalledWith(
       `${draft.title}\n${draft.summary}\n${draft.content}`,
     );
@@ -113,38 +114,6 @@ describe("generateScheduledArticle", () => {
     expect(dependencies.claimRun).toHaveBeenCalledWith(
       new Date("2026-11-30T00:00:00.000Z"),
     );
-  });
-
-  it("rotates the daily topic across dates but keeps it stable within a UTC day", async () => {
-    const first = createDependencies();
-    const second = createDependencies();
-    const sameDayLater = createDependencies();
-    const knownTopics = [
-      "AI tools and models that affect software developers",
-      "software engineering practices and programming languages",
-      "developer tools and open-source projects",
-      "cloud infrastructure and platform engineering",
-      "practical applications of AI in software development",
-    ];
-
-    await generateScheduledArticle(first, new Date("2026-11-30T01:00:00.000Z"));
-    await generateScheduledArticle(
-      second,
-      new Date("2026-12-01T01:00:00.000Z"),
-    );
-    await generateScheduledArticle(
-      sameDayLater,
-      new Date("2026-11-30T22:00:00.000Z"),
-    );
-
-    const firstTopic = vi.mocked(first.writeArticle).mock.calls[0]![0];
-    const secondTopic = vi.mocked(second.writeArticle).mock.calls[0]![0];
-    const sameDayTopic = vi.mocked(sameDayLater.writeArticle).mock.calls[0]![0];
-
-    expect(knownTopics).toContain(firstTopic);
-    expect(knownTopics).toContain(secondTopic);
-    expect(firstTopic).not.toBe(secondTopic);
-    expect(sameDayTopic).toBe(firstTopic);
   });
 
   it("reports both errors when marking the run failed also fails", async () => {

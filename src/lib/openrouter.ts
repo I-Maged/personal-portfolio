@@ -1,17 +1,15 @@
-import { parseArticleDraft, type ArticleDraft } from "@/lib/blog/article";
+import type { ArticleDraft } from "@/lib/blog/article";
+import { parseSourceGroundedDraft } from "@/lib/writers/draft";
 import {
   ARTICLE_SYSTEM_INSTRUCTION,
   buildArticlePrompt,
 } from "@/lib/writers/prompts";
+import type { WriterInput } from "@/lib/writers/types";
 
 type OpenRouterOptions = {
   apiKey: string;
   model: string;
   fetcher?: typeof fetch;
-};
-
-type ArticleGenerationOptions = OpenRouterOptions & {
-  webSearchEnabled: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -27,16 +25,10 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export async function generateArticleDraft(
-  topic: string,
-  options: ArticleGenerationOptions,
+  input: WriterInput,
+  options: OpenRouterOptions,
 ): Promise<ArticleDraft> {
-  if (!options.webSearchEnabled) {
-    throw new Error(
-      "Web search is disabled; enable it explicitly before generating articles",
-    );
-  }
-
-  if (!options.apiKey || !options.model || !topic.trim()) {
+  if (!options.apiKey || !options.model || !input.topic.trim()) {
     throw new Error("OpenRouter writing configuration is incomplete");
   }
 
@@ -55,7 +47,6 @@ export async function generateArticleDraft(
         // max_tokens: 1200,
         max_tokens: 8192,
         // include_reasoning: false,
-        plugins: [{ id: "web", max_results: 5 }],
         messages: [
           {
             role: "system",
@@ -63,7 +54,7 @@ export async function generateArticleDraft(
           },
           {
             role: "user",
-            content: buildArticlePrompt(topic),
+            content: buildArticlePrompt(input),
           },
         ],
       }),
@@ -90,7 +81,7 @@ export async function generateArticleDraft(
     throw new Error("OpenRouter returned an incomplete writing response");
   }
 
-  return parseArticleDraft(message.content, message.annotations);
+  return parseSourceGroundedDraft(message.content, input.source);
 }
 
 export async function generateEmbedding(

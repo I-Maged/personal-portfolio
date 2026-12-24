@@ -1,6 +1,7 @@
 import type { ArticleDraft } from "@/lib/blog/article";
 import { generateArticleDraft as generateOpenRouterArticleDraft } from "@/lib/openrouter";
 import { generateGeminiArticleDraft } from "@/lib/writers/gemini";
+import type { WriterInput } from "@/lib/writers/types";
 
 type WriterProvider = "gemini" | "openrouter";
 
@@ -19,7 +20,7 @@ function resolveWriterProvider(): WriterProvider {
   );
 }
 
-async function generateWithGemini(topic: string): Promise<ArticleDraft> {
+async function generateWithGemini(input: WriterInput): Promise<ArticleDraft> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const model = process.env.WRITER_MODEL?.trim();
 
@@ -34,39 +35,31 @@ async function generateWithGemini(topic: string): Promise<ArticleDraft> {
     );
   }
 
-  return generateGeminiArticleDraft(topic, { apiKey, model });
+  return generateGeminiArticleDraft(input, { apiKey, model });
 }
 
-async function generateWithOpenRouter(topic: string): Promise<ArticleDraft> {
+async function generateWithOpenRouter(
+  input: WriterInput,
+): Promise<ArticleDraft> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   const model = process.env.OPENROUTER_WRITER_MODEL?.trim();
-  const webSearchEnabled = process.env.OPENROUTER_ENABLE_WEB_SEARCH === "true";
 
   if (!apiKey || !model) {
     throw new Error(
       "Set OPENROUTER_API_KEY and OPENROUTER_WRITER_MODEL before generating articles",
     );
   }
-  if (!webSearchEnabled) {
-    throw new Error(
-      "Set OPENROUTER_ENABLE_WEB_SEARCH=true to enable the billable web-search plugin",
-    );
-  }
 
-  return generateOpenRouterArticleDraft(topic, {
-    apiKey,
-    model,
-    webSearchEnabled,
-  });
+  return generateOpenRouterArticleDraft(input, { apiKey, model });
 }
 
 export async function generateArticleDraft(
-  topic: string,
+  input: WriterInput,
 ): Promise<ArticleDraft> {
   const provider = resolveWriterProvider();
   if (provider === "gemini") {
-    return generateWithGemini(topic);
+    return generateWithGemini(input);
   }
 
-  return generateWithOpenRouter(topic);
+  return generateWithOpenRouter(input);
 }

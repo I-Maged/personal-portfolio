@@ -1,5 +1,5 @@
 import "server-only";
-import { generateArticleDraft } from "@/lib/writers/provider";
+import { writeDailyArticleFromFeeds } from "@/lib/blog/daily-writer";
 import { embedText } from "@/lib/embeddings/provider";
 import { prisma } from "@/lib/prisma";
 import { createArticleSlug, serializeEmbedding } from "@/lib/blog/storage";
@@ -141,7 +141,7 @@ async function markRunFailed(runId: string, error: unknown): Promise<void> {
 export async function runDailyArticle(): Promise<GenerationResult> {
   const dependencies: GenerationDependencies = {
     claimRun: claimDailyRun,
-    writeArticle: (topic) => generateArticleDraft(topic),
+    writeArticle: () => writeDailyArticleFromFeeds(),
     embed: embedText,
     persistDraft,
     markFailed: markRunFailed,

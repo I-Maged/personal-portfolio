@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Example RSS</title>
+    <link>https://rss.example/</link>
+    <description>Example feed for parser tests</description>
+    <item>
+      <title><![CDATA[Runtime <update> ships]]></title>
+      <link>https://rss.example/runtime-update?utm_source=feed</link>
+      <description><![CDATA[<p>A short summary only.</p>]]></description>
+      <pubDate>Wed, 23 Dec 2026 18:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Missing date item</title>
+      <link>https://rss.example/no-date</link>
+      <description>No date</description>
+    </item>
+    <item>
+      <title>Unsafe URL item</title>
+      <link>javascript:alert(1)</link>
+      <pubDate>Wed, 23 Dec 2026 19:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

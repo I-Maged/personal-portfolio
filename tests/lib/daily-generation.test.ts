@@ -21,15 +21,15 @@ const { mocks } = vi.hoisted(() => ({
       generationRun: { updateMany: vi.fn() },
       $executeRaw: vi.fn(),
     },
-    generateArticleDraft: vi.fn(),
+    mockWriteArticle: vi.fn(),
     embedText: vi.fn(),
     deps: undefined as GenerationDependencies | undefined,
   },
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: mocks.prisma }));
-vi.mock("@/lib/writers/provider", () => ({
-  generateArticleDraft: mocks.generateArticleDraft,
+vi.mock("@/lib/blog/daily-writer", () => ({
+  writeDailyArticleFromFeeds: mocks.mockWriteArticle,
 }));
 vi.mock("@/lib/embeddings/provider", () => ({
   embedText: mocks.embedText,
@@ -70,11 +70,11 @@ describe("runDailyArticle wiring", () => {
     mocks.deps = undefined;
   });
 
-  it("passes the selected writer and embedding providers into the generation workflow", async () => {
+  it("passes the feed-backed writer and embedding providers into the generation workflow", async () => {
     const deps = await getDependencies();
 
-    await deps.writeArticle("a topic");
-    expect(mocks.generateArticleDraft).toHaveBeenCalledWith("a topic");
+    await deps.writeArticle();
+    expect(mocks.mockWriteArticle).toHaveBeenCalledWith();
 
     await deps.embed("text to embed");
     expect(mocks.embedText).toHaveBeenCalledWith("text to embed");
