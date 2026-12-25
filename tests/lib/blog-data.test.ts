@@ -4,11 +4,13 @@ import {
   listAdminDrafts,
   listPublishedArticles,
   listRecentGenerationRuns,
+  PAGE_SIZE,
   searchPublishedArticles,
 } from "@/lib/blog/data";
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
+    articleCount: vi.fn(),
     articleFindMany: vi.fn(),
     articleFindFirst: vi.fn(),
     runFindMany: vi.fn(),
@@ -21,6 +23,7 @@ const { mocks } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     article: {
+      count: mocks.articleCount,
       findMany: mocks.articleFindMany,
       findFirst: mocks.articleFindFirst,
     },
@@ -39,6 +42,7 @@ describe("blog data access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.SEARCH_MIN_SIMILARITY;
+    mocks.articleCount.mockResolvedValue(0);
     mocks.articleFindMany.mockResolvedValue([]);
     mocks.articleFindFirst.mockResolvedValue(null);
     mocks.runFindMany.mockResolvedValue([]);
@@ -49,11 +53,18 @@ describe("blog data access", () => {
     });
   });
 
-  it("lists only published articles with their sources", async () => {
+  it("lists published articles with their sources using the shared page size", async () => {
     const articles = [{ id: "a-1", slug: "one" }];
+    mocks.articleCount.mockResolvedValue(1);
     mocks.articleFindMany.mockResolvedValue(articles);
 
-    await expect(listPublishedArticles()).resolves.toBe(articles);
+    await expect(
+      listPublishedArticles({ page: 1, pageSize: PAGE_SIZE }),
+    ).resolves.toEqual({ articles, total: 1, pageCount: 1 });
+    expect(PAGE_SIZE).toBe(8);
+    expect(mocks.articleCount).toHaveBeenCalledWith({
+      where: { status: "published" },
+    });
     expect(mocks.articleFindMany).toHaveBeenCalledWith({
       where: { status: "published" },
       select: {
@@ -66,7 +77,134 @@ describe("blog data access", () => {
         sources: { select: { id: true, title: true, url: true } },
       },
       orderBy: { publishedAt: "desc" },
-      take: 30,
+      skip: 0,
+      take: 8,
+    });
+  });
+
+  describe("listPublishedArticles slicing", () => {
+    const pool = Array.from({ length: 44 }, (_, index) => ({
+      id: `a-${index + 1}`,
+      slug: `article-${index + 1}`,
+      title: `Article ${index + 1}`,
+      summary: `Summary ${index + 1}`,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      publishedAt: new Date(Date.UTC(2026, 0, 44 - index)),
+      sources: [],
+    }));
+
+    function mockPool(articles: typeof pool) {
+      mocks.articleCount.mockResolvedValue(articles.length);
+      mocks.articleFindMany.mockImplementation(
+        ({ skip, take }: { skip: number; take: number }) =>
+          Promise.resolve(articles.slice(skip, skip + take)),
+      );
+    }
+
+    it("returns the first eight articles newest-first on page one", async () => {
+      mockPool(pool);
+
+      const result = await listPublishedArticles({
+        page: 1,
+        pageSize: PAGE_SIZE,
+      });
+
+      expect(result.articles.map((article) => article.id)).toEqual([
+        "a-1",
+        "a-2",
+        "a-3",
+        "a-4",
+        "a-5",
+        "a-6",
+        "a-7",
+        "a-8",
+      ]);
+      expect(result.total).toBe(44);
+      expect(result.pageCount).toBe(6);
+    });
+
+    it("returns the next eight articles on page two", async () => {
+      mockPool(pool);
+
+      const result = await listPublishedArticles({
+        page: 2,
+        pageSize: PAGE_SIZE,
+      });
+
+      expect(result.articles.map((article) => article.id)).toEqual([
+        "a-9",
+        "a-10",
+        "a-11",
+        "a-12",
+        "a-13",
+        "a-14",
+        "a-15",
+        "a-16",
+      ]);
+      expect(mocks.articleFindMany).toHaveBeenCalledOnce();
+      expect(mocks.articleFindMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 8, take: 8 }),
+      );
+    });
+
+    it.each([
+      [0, 0],
+      [1, 1],
+      [8, 1],
+      [9, 2],
+      [44, 6],
+    ])(
+      "reports total and page count for %i articles",
+      async (total, pageCount) => {
+        mockPool(pool.slice(0, total));
+
+        const result = await listPublishedArticles({
+          page: 1,
+          pageSize: PAGE_SIZE,
+        });
+
+        expect(result.total).toBe(total);
+        expect(result.pageCount).toBe(pageCount);
+        expect(result.articles).toHaveLength(Math.min(total, PAGE_SIZE));
+      },
+    );
+
+    it.each([0, -1])(
+      "treats page %i as the first page",
+      async (requestedPage) => {
+        mockPool(pool);
+
+        const result = await listPublishedArticles({
+          page: requestedPage,
+          pageSize: PAGE_SIZE,
+        });
+
+        expect(result.articles[0]?.id).toBe("a-1");
+        expect(mocks.articleFindMany).toHaveBeenCalledWith(
+          expect.objectContaining({ skip: 0, take: 8 }),
+        );
+      },
+    );
+
+    it("clamps a page beyond the end to the last page", async () => {
+      mockPool(pool);
+
+      const result = await listPublishedArticles({
+        page: 99,
+        pageSize: PAGE_SIZE,
+      });
+
+      expect(result.total).toBe(44);
+      expect(result.pageCount).toBe(6);
+      expect(result.articles.map((article) => article.id)).toEqual([
+        "a-41",
+        "a-42",
+        "a-43",
+        "a-44",
+      ]);
+      expect(mocks.articleFindMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ skip: 40, take: 8 }),
+      );
     });
   });
 

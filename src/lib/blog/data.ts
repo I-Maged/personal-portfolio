@@ -7,8 +7,17 @@ import {
   MAX_SEARCH_QUERY_LENGTH,
   SEARCH_RESULT_LIMIT,
 } from "@/lib/blog/search-query";
+import { clampPage, getPageCount } from "@/lib/blog/pagination";
 
-export async function listPublishedArticles() {
+export const PAGE_SIZE = 8;
+
+export async function countPublishedArticles() {
+  return prisma.article.count({
+    where: { status: "published" },
+  });
+}
+
+function findPublishedArticleSlice(page: number, pageSize: number) {
   return prisma.article.findMany({
     where: { status: "published" },
     select: {
@@ -27,8 +36,38 @@ export async function listPublishedArticles() {
       },
     },
     orderBy: { publishedAt: "desc" },
-    take: 30,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
   });
+}
+
+export async function listPublishedArticles({
+  page,
+  pageSize,
+}: {
+  page: number;
+  pageSize: number;
+}) {
+  const safePageSize =
+    Number.isFinite(pageSize) && pageSize >= 1
+      ? Math.trunc(pageSize)
+      : PAGE_SIZE;
+  const requestedPage = Number.isFinite(page)
+    ? Math.max(1, Math.trunc(page))
+    : 1;
+
+  const [total, firstAttemptArticles] = await Promise.all([
+    countPublishedArticles(),
+    findPublishedArticleSlice(requestedPage, safePageSize),
+  ]);
+  const pageCount = getPageCount(total, safePageSize);
+  const effectivePage = clampPage(requestedPage, pageCount);
+  const articles =
+    total === 0 || effectivePage === requestedPage
+      ? firstAttemptArticles
+      : await findPublishedArticleSlice(effectivePage, safePageSize);
+
+  return { articles, total, pageCount };
 }
 
 export async function getPublishedArticle(slug: string) {
