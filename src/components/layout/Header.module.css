@@ -4,10 +4,8 @@
   left: 0;
   width: 100%;
   z-index: 900;
-  /* height: 98px; */
   height: 75px;
   background-color: rgba(33, 33, 36, 0.9);
-  /* background-color: rgba(33, 36, 40, 0.9); */
   transition:
     background-color 0.35s ease,
     box-shadow 0.35s ease,
@@ -62,15 +60,13 @@
   }
 }
 
-@media (max-width: 1199px) {
-  .mobile-toggle-btn {
-    display: inline-flex;
-  }
-}
-
 @media (max-width: 767px) {
   .header-actions {
     gap: 10px;
+  }
+
+  .mobile-toggle-btn {
+    display: inline-flex;
   }
 }
 
