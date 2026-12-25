@@ -22,7 +22,7 @@ export async function generateMetadata({
     return { title: "Article not found | Tech Journal" };
   }
   return pageMetadata({
-    path: `/${article.slug}`,
+    path: `/blog/${article.slug}`,
     title: `${article.title} | Tech Journal`,
     description: article.summary,
   });

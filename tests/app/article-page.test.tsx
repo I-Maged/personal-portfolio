@@ -70,13 +70,13 @@ describe("article page", () => {
       expect(metadata).toEqual({
         title: "A runtime update | Tech Journal",
         description: "Why the update matters.",
-        alternates: { canonical: "/runtime-update" },
+        alternates: { canonical: "/blog/runtime-update" },
         openGraph: {
           title: "A runtime update | Tech Journal",
           description: "Why the update matters.",
           type: "website",
           siteName: "Maged Hanafy",
-          url: "/runtime-update",
+          url: "/blog/runtime-update",
           images: [
             expect.objectContaining({
               url: "/opengraph-image",
