@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reembedAllArticles } from "@/lib/blog/reembed";
+import { reembedAllArticles, upsertArticleEmbedding } from "@/lib/blog/reembed";
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
@@ -66,6 +66,64 @@ function installInMemoryUpsert(store: Map<string, UpsertArgs>) {
     },
   );
 }
+
+describe("upsertArticleEmbedding", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.transaction.mockImplementation(
+      async (callback: (transaction: unknown) => unknown) =>
+        callback({ $executeRaw: mocks.executeRaw }),
+    );
+    mocks.executeRaw.mockResolvedValue(1);
+    mocks.embedText.mockResolvedValue({
+      embedding: [0.25, -0.5],
+      model: "@cf/baai/bge-m3",
+    });
+  });
+
+  it("embeds the supplied text and upserts the vector in its own transaction", async () => {
+    await upsertArticleEmbedding("article-1", "Title\nSummary\nContent");
+
+    expect(mocks.embedText).toHaveBeenCalledWith("Title\nSummary\nContent");
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.executeRaw).toHaveBeenCalledOnce();
+
+    const [strings, articleId, vector, model, dimensions] =
+      mocks.executeRaw.mock.calls[0]!;
+    const sql = Array.from(strings as string[]).join(" ");
+    expect(sql).toContain("INSERT INTO public.article_embeddings");
+    expect(sql).toContain("ON CONFLICT (article_id) DO UPDATE SET");
+    expect(articleId).toBe("article-1");
+    expect(vector).toBe("[0.25,-0.5]");
+    expect(model).toBe("@cf/baai/bge-m3");
+    expect(dimensions).toBe(2);
+  });
+
+  it("reuses a supplied transaction and prepared embedding without opening another transaction", async () => {
+    const transaction = { $executeRaw: mocks.executeRaw };
+
+    await upsertArticleEmbedding(
+      "article-2",
+      "ignored when prepared",
+      transaction as never,
+      { embedding: [0.75, 0.125], model: "prepared-model" },
+    );
+
+    expect(mocks.embedText).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.executeRaw).toHaveBeenCalledOnce();
+    expect(mocks.executeRaw.mock.calls[0]![2]).toBe("[0.75,0.125]");
+    expect(mocks.executeRaw.mock.calls[0]![3]).toBe("prepared-model");
+  });
+
+  it("fails loudly when the stored vector is not confirmed", async () => {
+    mocks.executeRaw.mockResolvedValue(0);
+
+    await expect(
+      upsertArticleEmbedding("article-3", "Title\nSummary\nContent"),
+    ).rejects.toThrow("vector could not be stored");
+  });
+});
 
 describe("reembedAllArticles", () => {
   beforeEach(() => {

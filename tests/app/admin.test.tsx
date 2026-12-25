@@ -22,6 +22,7 @@ vi.mock("@/app/admin/actions", () => ({
   archiveDraft: vi.fn(),
   logoutAdmin: vi.fn(),
   publishDraft: vi.fn(),
+  updateDraft: vi.fn(),
 }));
 
 import AdminPage from "@/app/admin/page";
@@ -98,7 +99,9 @@ describe("AdminPage", () => {
     expect(
       screen.getByRole("heading", { name: "A pending draft" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("The draft summary.")).toBeInTheDocument();
+    expect(
+      screen.getByText("The draft summary.", { selector: "p" }),
+    ).toBeInTheDocument();
     expect(container.querySelector(".draftContent")?.textContent).toContain(
       "Some markdown content. [1]",
     );
@@ -112,7 +115,17 @@ describe("AdminPage", () => {
       Array.from(
         container.querySelectorAll<HTMLInputElement>('input[name="articleId"]'),
       ).map((input) => input.value),
-    ).toEqual(["draft-1", "draft-1"]);
+    ).toEqual(["draft-1", "draft-1", "draft-1"]);
+
+    const editDisclosure = container.querySelector("details");
+    expect(editDisclosure?.querySelector("summary")).toHaveTextContent(
+      "Edit draft",
+    );
+    expect(screen.getByLabelText("Title")).toHaveValue("A pending draft");
+    expect(screen.getByLabelText("Summary")).toHaveValue("The draft summary.");
+    expect(screen.getByLabelText("Content")).toHaveValue(
+      "Some **markdown** content. [1]",
+    );
   });
 
   it("renders generation runs with their status, article, and errors", async () => {

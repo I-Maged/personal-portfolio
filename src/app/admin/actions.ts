@@ -2,9 +2,48 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
+import { embedText } from "@/lib/embeddings/provider";
 import { assertPublishableEmbedding } from "@/lib/blog/publishing";
+import { upsertArticleEmbedding } from "@/lib/blog/reembed";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export type UpdateDraftResult = { ok: true } | { ok: false; error: string };
+
+const TITLE_MAX_LENGTH = 180;
+const SUMMARY_MAX_LENGTH = 500;
+
+function readTrimmedField(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function validateDraftFields(input: {
+  title: string;
+  summary: string;
+  content: string;
+}): string | null {
+  if (!input.title) {
+    return "Title is required";
+  }
+  if (input.title.length > TITLE_MAX_LENGTH) {
+    return `Title must be at most ${TITLE_MAX_LENGTH} characters`;
+  }
+  if (!input.summary) {
+    return "Summary is required";
+  }
+  if (input.summary.length > SUMMARY_MAX_LENGTH) {
+    return `Summary must be at most ${SUMMARY_MAX_LENGTH} characters`;
+  }
+  if (!input.content) {
+    return "Content is required";
+  }
+  return null;
+}
+
+function describeUpdateError(error: unknown): string {
+  return error instanceof Error ? error.message : "Could not update the draft";
+}
 
 function getArticleId(formData: FormData): string {
   const articleId = formData.get("articleId");
@@ -70,6 +109,62 @@ export async function archiveDraft(formData: FormData): Promise<void> {
   }
 
   revalidatePath("/admin");
+}
+
+export async function updateDraft(
+  formData: FormData,
+): Promise<UpdateDraftResult> {
+  await requireAdmin();
+  const articleId = getArticleId(formData);
+
+  const title = readTrimmedField(formData, "title");
+  const summary = readTrimmedField(formData, "summary");
+  const content = readTrimmedField(formData, "content");
+  const validationError = validateDraftFields({ title, summary, content });
+  if (validationError) {
+    return { ok: false, error: validationError };
+  }
+
+  const embeddingText = `${title}\n${summary}\n${content}`;
+
+  let prepared: Awaited<ReturnType<typeof embedText>>;
+  try {
+    prepared = await embedText(embeddingText);
+  } catch (error) {
+    return { ok: false, error: describeUpdateError(error) };
+  }
+
+  try {
+    const slug = await prisma.$transaction(async (transaction) => {
+      const result = await transaction.article.updateMany({
+        where: { id: articleId, status: "draft" },
+        data: { title, summary, content },
+      });
+      if (result.count !== 1) {
+        throw new Error("The draft is no longer available to edit");
+      }
+
+      const article = await transaction.article.findUniqueOrThrow({
+        where: { id: articleId },
+        select: { slug: true },
+      });
+
+      await upsertArticleEmbedding(
+        articleId,
+        embeddingText,
+        transaction,
+        prepared,
+      );
+
+      return article.slug;
+    });
+
+    revalidatePath("/admin");
+    revalidatePath(`/blog/${slug}`);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: describeUpdateError(error) };
+  }
 }
 
 export async function logoutAdmin(): Promise<void> {

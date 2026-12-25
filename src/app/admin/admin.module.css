@@ -188,9 +188,88 @@
 
 .draft a:focus-visible,
 .actions button:focus-visible,
-.header button:focus-visible {
+.header button:focus-visible,
+.editSummary:focus-visible,
+.editField input:focus-visible,
+.editField textarea:focus-visible,
+.editActions button:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 3px;
+}
+
+.editDisclosure {
+  margin-top: 24px;
+  border: 1px solid var(--color-separator);
+  border-radius: 8px;
+  background: var(--bg-surface-1);
+}
+
+.editSummary {
+  min-height: 44px;
+  padding: 11px 16px;
+  color: var(--color-heading);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editDisclosure[open] .editSummary {
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.editForm {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.editField {
+  display: grid;
+  gap: 8px;
+}
+
+.editField label {
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
+.editField input,
+.editField textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-separator);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--color-heading);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.editField textarea {
+  resize: vertical;
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.editActions button {
+  min-height: 44px;
+  color: var(--color-heading);
+}
+
+.editActions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.editStatus {
+  min-height: 1.5em;
+  color: var(--color-body);
+  line-height: 1.5;
 }
 
 @media (max-width: 480px) {
