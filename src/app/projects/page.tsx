@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
 import Tag from "@/components/ui/Tag";
 import { projects, type ProjectLink } from "@/lib/projects";
+import { pageMetadata } from "@/lib/site";
 
 import styles from "./projects.module.css";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/projects",
   title: "Projects | Maged Hanafy",
   description:
     "An Arabic legal assistant that cites Egyptian law, a daily writing pipeline, and the portfolio you are reading.",
-};
+});
 
 function isExternal(href: string) {
   return href.startsWith("https://");

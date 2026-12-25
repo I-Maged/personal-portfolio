@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPublishedArticle } from "@/lib/blog/data";
+import { pageMetadata } from "@/lib/site";
 import ArticleContent from "@/components/blog/ArticleContent";
 import Tag from "@/components/ui/Tag";
 import styles from "./article.module.css";
@@ -20,10 +21,11 @@ export async function generateMetadata({
   if (!article) {
     return { title: "Article not found | Tech Journal" };
   }
-  return {
+  return pageMetadata({
+    path: `/${article.slug}`,
     title: `${article.title} | Tech Journal`,
     description: article.summary,
-  };
+  });
 }
 
 export default function ArticlePage({ params }: ArticlePageProps) {

@@ -8,6 +8,17 @@ describe("ProjectsPage", () => {
     expect(metadata.title).toBe("Projects | Maged Hanafy");
     expect(metadata.description).toContain("Arabic legal assistant");
     expect(String(metadata.description)).not.toContain("\u2014");
+    expect(metadata.alternates?.canonical).toBe("/projects");
+    expect(metadata.openGraph?.url).toBe("/projects");
+    expect(metadata.alternates?.canonical).not.toBe("/");
+    expect(metadata.openGraph?.url).not.toBe("/");
+    expect(metadata.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+      }),
+    ]);
   });
 
   it("renders the page heading and one anchored section per project", () => {

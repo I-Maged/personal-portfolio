@@ -35,15 +35,17 @@ describe("RootLayout", () => {
     expect(metadata.title).toBe(SITE_TITLE);
     expect(metadata.description).toBe(SITE_DESCRIPTION);
     expect(metadata.openGraph).not.toHaveProperty("images");
+    expect(metadata.openGraph).not.toHaveProperty("url");
     expect(metadata.twitter).not.toHaveProperty("images");
+    expect(metadata).not.toHaveProperty("alternates");
   });
 
   it("uses NEXT_PUBLIC_SITE_URL for metadataBase and falls back to the dev origin", () => {
     expect(resolveSiteUrl("https://portfolio-preview.vercel.app").href).toBe(
       "https://portfolio-preview.vercel.app/",
     );
-    expect(resolveSiteUrl("  ").href).toBe("http://localhost:3000/");
-    expect(resolveSiteUrl(undefined).href).toBe("http://localhost:3000/");
+    expect(resolveSiteUrl("  ", "").href).toBe("http://localhost:3000/");
+    expect(resolveSiteUrl(undefined, "").href).toBe("http://localhost:3000/");
   });
 
   it("wraps page content with the header, main container, and footer", () => {

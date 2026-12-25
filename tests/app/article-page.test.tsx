@@ -63,23 +63,44 @@ describe("article page", () => {
 
   describe("generateMetadata", () => {
     it("uses the article title and summary for published articles", async () => {
-      await expect(
-        generateMetadata({
-          params: Promise.resolve({ slug: "runtime-update" }),
-        }),
-      ).resolves.toEqual({
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ slug: "runtime-update" }),
+      });
+
+      expect(metadata).toEqual({
         title: "A runtime update | Tech Journal",
         description: "Why the update matters.",
+        alternates: { canonical: "/runtime-update" },
+        openGraph: {
+          title: "A runtime update | Tech Journal",
+          description: "Why the update matters.",
+          type: "website",
+          siteName: "Maged Hanafy",
+          url: "/runtime-update",
+          images: [
+            expect.objectContaining({
+              url: "/opengraph-image",
+              width: 1200,
+              height: 630,
+            }),
+          ],
+        },
       });
+      expect(metadata.alternates?.canonical).not.toBe("/");
+      expect(metadata.openGraph?.url).not.toBe("/");
       expect(mocks.getPublishedArticle).toHaveBeenCalledWith("runtime-update");
     });
 
     it("falls back to a not-found title", async () => {
       mocks.getPublishedArticle.mockResolvedValue(null);
 
-      await expect(
-        generateMetadata({ params: Promise.resolve({ slug: "missing" }) }),
-      ).resolves.toEqual({ title: "Article not found | Tech Journal" });
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ slug: "missing" }),
+      });
+
+      expect(metadata).toEqual({ title: "Article not found | Tech Journal" });
+      expect(metadata.alternates).toBeUndefined();
+      expect(metadata.openGraph).toBeUndefined();
     });
   });
 

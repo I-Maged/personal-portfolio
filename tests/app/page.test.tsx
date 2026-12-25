@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import Home from "@/app/page";
+import Home, { metadata } from "@/app/page";
 
 describe("Home", () => {
+  it("declares the home page canonical and Open Graph URL", () => {
+    expect(metadata.alternates?.canonical).toBe("/");
+    expect(metadata.openGraph?.url).toBe("/");
+  });
+
   it("renders the hero, about and What I build sections with the new copy", () => {
     const { container } = render(<Home />);
 

@@ -28,7 +28,7 @@ export const projects: readonly Project[] = [
     whatItIs:
       "An Arabic legal assistant that answers from 802 article-level chunks across three Egyptian laws and cites the law, article and page behind every answer.",
     hardPart:
-      "The model does not reliably emit citation markers. Markers are resolved against retrieved chunks, unresolvable ones are dropped, and answers with no surviving citations are refused.",
+      "The model does not reliably emit citation markers. Every marker is resolved against the retrieved chunks, unresolvable ones are dropped and the answer is flagged as degraded, and an answer whose markers all fail to resolve is replaced with a refusal.",
     stack: [
       "Next.js",
       "TypeScript",
