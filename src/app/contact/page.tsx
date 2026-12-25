@@ -1,7 +1,10 @@
 import ContactForm from "@/components/contact/ContactForm";
 import Tag from "@/components/ui/Tag";
 import Heading from "@/components/ui/Heading";
+import { pageMetadata } from "@/lib/site";
 import { sendContactEmail } from "./actions";
+
+export const metadata = pageMetadata({ path: "/contact" });
 
 export default function page() {
   return (

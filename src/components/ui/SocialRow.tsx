@@ -15,7 +15,7 @@ export default function SocialRow() {
           rel="noopener noreferrer"
         >
           <FaGithub
-            size={32}
+            size={28}
             color="#2EA043"
             title="GitHub"
             className={styles["icon-tile"]}
@@ -27,7 +27,7 @@ export default function SocialRow() {
           rel="noopener noreferrer"
         >
           <FaLinkedin
-            size={32}
+            size={28}
             color="#0A66C2"
             title="LinkedIn"
             className={styles["icon-tile"]}

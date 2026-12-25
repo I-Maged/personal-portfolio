@@ -4,12 +4,17 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 import { OG_COLORS } from "@/lib/og-theme";
-import { ROLE_TITLE, SITE_NAME, SITE_OG_SENTENCE } from "@/lib/site";
+import {
+  ROLE_TITLE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_OG_SENTENCE,
+} from "@/lib/site";
 
-export const alt = `${SITE_NAME}, ${ROLE_TITLE}. ${SITE_OG_SENTENCE}`;
+export const alt = SITE_OG_IMAGE.alt;
 export const size = {
-  width: 1200,
-  height: 630,
+  width: SITE_OG_IMAGE.width,
+  height: SITE_OG_IMAGE.height,
 };
 export const contentType = "image/png";
 

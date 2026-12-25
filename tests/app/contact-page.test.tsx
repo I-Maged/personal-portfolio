@@ -1,12 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import ContactPage from "@/app/contact/page";
+import ContactPage, { metadata } from "@/app/contact/page";
 
 vi.mock("@/app/contact/actions", () => ({
   sendContactEmail: vi.fn(),
 }));
 
 describe("ContactPage", () => {
+  it("declares the contact page canonical and Open Graph URL", () => {
+    expect(metadata.alternates?.canonical).toBe("/contact");
+    expect(metadata.openGraph?.url).toBe("/contact");
+  });
+
   it("renders the contact form with its labelled fields", () => {
     render(<ContactPage />);
 

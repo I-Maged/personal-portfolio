@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import ArticleCard from "@/components/blog/ArticleCard";
 import ArticleListSkeleton from "@/components/blog/ArticleListSkeleton";
@@ -6,13 +5,15 @@ import { BLOG_PAGE } from "@/components/blog/blogCopy";
 import BlogPageShell from "@/components/blog/BlogPageShell";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
 import { listPublishedArticles } from "@/lib/blog/data";
+import { pageMetadata } from "@/lib/site";
 import styles from "./blog.module.css";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/blog",
   title: "Tech Journal | Maged Hanafy",
   description:
     "Short, source-backed technology articles for developers, published daily.",
-};
+});
 
 export default function BlogPage() {
   return (

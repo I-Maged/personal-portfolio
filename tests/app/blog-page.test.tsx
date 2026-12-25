@@ -49,6 +49,8 @@ describe("BlogPage", () => {
   it("describes the journal in its metadata", () => {
     expect(metadata.title).toBe("Tech Journal | Maged Hanafy");
     expect(metadata.description).toContain("source-backed technology articles");
+    expect(metadata.alternates?.canonical).toBe("/blog");
+    expect(metadata.openGraph?.url).toBe("/blog");
   });
 
   it("renders the heading and the semantic search form", () => {
