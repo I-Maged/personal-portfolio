@@ -11,10 +11,12 @@ import BlogPage, { generateMetadata } from "@/app/blog/page";
 
 const mocks = vi.hoisted(() => ({
   listPublishedArticles: vi.fn(),
+  countPublishedArticles: vi.fn(),
 }));
 vi.mock("@/lib/blog/data", () => ({
   PAGE_SIZE: 8,
   listPublishedArticles: mocks.listPublishedArticles,
+  countPublishedArticles: mocks.countPublishedArticles,
 }));
 
 type SearchParams = Promise<{ page?: string | string[] }>;
@@ -76,6 +78,7 @@ describe("BlogPage", () => {
       total: 0,
       pageCount: 0,
     });
+    mocks.countPublishedArticles.mockResolvedValue(44);
   });
 
   describe("metadata", () => {
@@ -114,13 +117,22 @@ describe("BlogPage", () => {
       expect(metadata.openGraph?.url).toBe("/blog?page=2");
     });
 
-    it("uses the parsed page number for a later page URL", async () => {
+    it("clamps page 99 to the last page when 44 articles are published", async () => {
       const metadata = await generateMetadata({
-        searchParams: Promise.resolve({ page: " 12 " }),
+        searchParams: Promise.resolve({ page: "99" }),
       });
 
-      expect(metadata.alternates?.canonical).toBe("/blog?page=12");
-      expect(metadata.openGraph?.url).toBe("/blog?page=12");
+      expect(metadata.alternates?.canonical).toBe("/blog?page=6");
+      expect(metadata.openGraph?.url).toBe("/blog?page=6");
+    });
+
+    it("keeps page=abc canonical at /blog when 44 articles are published", async () => {
+      const metadata = await generateMetadata({
+        searchParams: Promise.resolve({ page: "abc" }),
+      });
+
+      expect(metadata.alternates?.canonical).toBe("/blog");
+      expect(metadata.openGraph?.url).toBe("/blog");
     });
   });
 

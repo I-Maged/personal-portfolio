@@ -5,8 +5,16 @@ import ArticlePagination from "@/components/blog/ArticlePagination";
 import { BLOG_PAGE } from "@/components/blog/blogCopy";
 import BlogPageShell from "@/components/blog/BlogPageShell";
 import BlogSearchForm from "@/components/blog/BlogSearchForm";
-import { listPublishedArticles, PAGE_SIZE } from "@/lib/blog/data";
-import { clampPage, parseBlogPageParam } from "@/lib/blog/pagination";
+import {
+  countPublishedArticles,
+  listPublishedArticles,
+  PAGE_SIZE,
+} from "@/lib/blog/data";
+import {
+  clampPage,
+  getPageCount,
+  parseBlogPageParam,
+} from "@/lib/blog/pagination";
 import { pageMetadata } from "@/lib/site";
 import styles from "./blog.module.css";
 
@@ -16,7 +24,9 @@ type BlogPageProps = {
 
 export async function generateMetadata({ searchParams }: BlogPageProps) {
   const { page } = await searchParams;
-  const currentPage = Math.max(1, parseBlogPageParam(page));
+  const total = await countPublishedArticles();
+  const pageCount = getPageCount(total, PAGE_SIZE);
+  const currentPage = clampPage(parseBlogPageParam(page), pageCount);
   const path = currentPage === 1 ? "/blog" : `/blog?page=${currentPage}`;
 
   return pageMetadata({

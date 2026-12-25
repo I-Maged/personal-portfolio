@@ -11,7 +11,7 @@ import { clampPage, getPageCount } from "@/lib/blog/pagination";
 
 export const PAGE_SIZE = 8;
 
-async function countPublishedArticles() {
+export async function countPublishedArticles() {
   return prisma.article.count({
     where: { status: "published" },
   });
