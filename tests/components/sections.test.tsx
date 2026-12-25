@@ -5,26 +5,33 @@ import Hero from "@/components/sections/hero/Hero";
 import HeroActions from "@/components/sections/hero/HeroActions";
 import HeroCopy from "@/components/sections/hero/HeroCopy";
 import HeroImage from "@/components/sections/hero/HeroImage";
-import Portrait from "@/components/sections/hero/Portrait";
-import PortraitFrame from "@/components/sections/hero/PortraitFrame";
 import Skills from "@/components/sections/hero/Skills";
 import WhatIBuild from "@/components/sections/what-i-build/WhatIBuild";
 import { projects } from "@/lib/projects";
 
+const HERO_IMAGE_ALT =
+  "The legal assistant answering a question about notice periods, with three citation cards and a sources list naming the law, article and page.";
+const HERO_LINK_NAME =
+  "Open the Egyptian Legislation RAG project to see how answers cite the law, article and page.";
 const HERO_PARAGRAPH =
   "My latest project answers Arabic legal questions and names the law, the article and the page behind every answer. The blog on this site is written by a pipeline I built and run: feeds, a relevance gate, article extraction, then the writing.";
 
 describe("Hero", () => {
-  it("renders the introduction copy and portrait in the home section", () => {
+  it("renders the introduction copy and a linked screenshot in the home section", () => {
     const { container } = render(<Hero />);
 
     expect(container.querySelector("section#home")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Hi, I'm Maged. I build web apps end to end.",
     );
+    const link = screen.getByRole("link", { name: HERO_LINK_NAME });
+    expect(link).toHaveAttribute("href", "/projects#rag");
     expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
+      within(link).getByRole("img", { name: HERO_IMAGE_ALT }),
+    ).toHaveAttribute("alt", HERO_IMAGE_ALT);
+    expect(
+      screen.queryByRole("img", { name: "Abstract portrait placeholder" }),
+    ).toBeNull();
   });
 });
 
@@ -74,29 +81,21 @@ describe("HeroActions", () => {
   });
 });
 
-describe("portrait components", () => {
-  it("provides an accessible abstract portrait", () => {
-    render(<Portrait />);
-
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
-  });
-
-  it("wraps the portrait in a hero image frame", () => {
+describe("HeroImage", () => {
+  it("links the framed RAG answer screenshot to the RAG project", () => {
     const { container } = render(<HeroImage />);
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
-    expect(container.querySelector("div")).toBeInTheDocument();
-  });
 
-  it("renders a portrait frame around its child", () => {
-    render(<PortraitFrame />);
+    const link = screen.getByRole("link", { name: HERO_LINK_NAME });
+    expect(link).toHaveAttribute("href", "/projects#rag");
 
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
+    const image = within(link).getByRole("img", { name: HERO_IMAGE_ALT });
+    expect(image).toHaveAttribute("alt", HERO_IMAGE_ALT);
+    expect(image.getAttribute("alt")?.trim()).not.toBe("");
+    expect(image.getAttribute("src")).toContain("answer-citations");
+    expect(image).toHaveAttribute("width", "1731");
+    expect(image).toHaveAttribute("height", "1190");
+    expect(image).toHaveAttribute("sizes");
+    expect(container.firstElementChild).toBe(link.parentElement);
   });
 });
 

@@ -73,6 +73,9 @@ describe("projects data", () => {
   it("points the site project at the portfolio repository", () => {
     const site = projects.find((project) => project.id === "site");
 
+    expect(site?.whatItIs).toBe(
+      "Next.js App Router with server components, a Postgres-backed blog with semantic search, and a design system built from scratch.",
+    );
     expect(site?.links).toEqual([
       {
         label: "Source on GitHub",

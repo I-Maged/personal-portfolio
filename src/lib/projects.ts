@@ -77,7 +77,7 @@ export const projects: readonly Project[] = [
     id: "site",
     name: "This portfolio",
     whatItIs:
-      "This portfolio. Next.js App Router with server components, a Postgres-backed blog with semantic search, and a design system built from scratch.",
+      "Next.js App Router with server components, a Postgres-backed blog with semantic search, and a design system built from scratch.",
     hardPart:
       "The site mixes server-rendered pages, streamed loading states and small client interactions, all styled by hand. The design system had to stay consistent across each of those cases without a component library to enforce it.",
     stack: [
