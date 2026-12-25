@@ -11,13 +11,21 @@ describe("ContactPage", () => {
     render(<ContactPage />);
 
     expect(
-      screen.getByRole("heading", { name: "Let's make something great" }),
+      screen.getByRole("heading", {
+        name: "Tell me what you're building.",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText("Get in touch")).toBeInTheDocument();
     expect(screen.getByLabelText("Your name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email address")).toBeInTheDocument();
     expect(screen.getByLabelText("Subject")).toBeInTheDocument();
     expect(screen.getByLabelText("Your message")).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("What's this about?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("A few lines is enough."),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Send Message/ }),
     ).toBeInTheDocument();

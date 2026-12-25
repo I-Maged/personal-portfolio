@@ -8,7 +8,7 @@ export default function page() {
     <div>
       <div className="section-title center-align">
         <Tag>Get in touch</Tag>
-        <Heading>Let&apos;s make something great</Heading>
+        <Heading>Tell me what you&apos;re building.</Heading>
       </div>
       <ContactForm action={sendContactEmail} />
     </div>

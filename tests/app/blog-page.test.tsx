@@ -56,8 +56,13 @@ describe("BlogPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Ideas and updates worth your time.",
+        name: "Notes on building software.",
       }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Short, sourced posts on AI and software engineering. Every claim links to the article it came from.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("search")).toHaveAttribute(
       "action",

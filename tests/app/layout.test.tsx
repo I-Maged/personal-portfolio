@@ -4,6 +4,7 @@ import RootLayout, { metadata } from "@/app/layout";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Container from "@/components/ui/Container";
+import { resolveSiteUrl, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 
 vi.mock("next/font/google", () => ({
   DM_Sans: vi.fn(() => ({ variable: "--font-dm-sans" })),
@@ -11,11 +12,38 @@ vi.mock("next/font/google", () => ({
 }));
 
 describe("RootLayout", () => {
-  it("defines the site-wide metadata", () => {
+  it("defines the site-wide metadata and lets the file convention supply images", () => {
     expect(metadata).toEqual({
-      title: "Maged Hanafy — Creative Developer",
-      description: "Personal Portfolio",
+      metadataBase: resolveSiteUrl(),
+      title: "Maged Hanafy | Full-Stack Developer",
+      description:
+        "Full-stack developer in Cairo. React, Next.js, TypeScript and Node. I built an Arabic legal assistant that answers with the exact article and page it cites.",
+      openGraph: {
+        title: "Maged Hanafy | Full-Stack Developer",
+        description:
+          "Full-stack developer in Cairo. React, Next.js, TypeScript and Node. I built an Arabic legal assistant that answers with the exact article and page it cites.",
+        type: "website",
+        siteName: "Maged Hanafy",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: "Maged Hanafy | Full-Stack Developer",
+        description:
+          "Full-stack developer in Cairo. React, Next.js, TypeScript and Node. I built an Arabic legal assistant that answers with the exact article and page it cites.",
+      },
     });
+    expect(metadata.title).toBe(SITE_TITLE);
+    expect(metadata.description).toBe(SITE_DESCRIPTION);
+    expect(metadata.openGraph).not.toHaveProperty("images");
+    expect(metadata.twitter).not.toHaveProperty("images");
+  });
+
+  it("uses NEXT_PUBLIC_SITE_URL for metadataBase and falls back to the dev origin", () => {
+    expect(resolveSiteUrl("https://portfolio-preview.vercel.app").href).toBe(
+      "https://portfolio-preview.vercel.app/",
+    );
+    expect(resolveSiteUrl("  ").href).toBe("http://localhost:3000/");
+    expect(resolveSiteUrl(undefined).href).toBe("http://localhost:3000/");
   });
 
   it("wraps page content with the header, main container, and footer", () => {

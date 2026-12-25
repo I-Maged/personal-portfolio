@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 
 import NavLinks from "./NavLinks";
 import Brand from "./Brand";
@@ -14,6 +13,7 @@ import { RxHamburgerMenu } from "react-icons/rx";
 
 export default function Header() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -29,6 +29,7 @@ export default function Header() {
             <Button href="/contact">Let&apos;s Talk ↗</Button>
 
             <button
+              ref={menuButtonRef}
               type="button"
               className={styles["mobile-toggle-btn"]}
               id="mobileMenuOpen"
@@ -47,6 +48,7 @@ export default function Header() {
         <MobileNav
           isDrawerOpen={isDrawerOpen}
           setIsDrawerOpen={setIsDrawerOpen}
+          returnFocusRef={menuButtonRef}
         />
       </Suspense>
     </>

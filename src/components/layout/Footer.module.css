@@ -9,7 +9,3 @@
   font-family: var(--font-secondary);
   letter-spacing: 0.5px;
 }
-
-.site-footer span {
-  color: var(--color-primary);
-}

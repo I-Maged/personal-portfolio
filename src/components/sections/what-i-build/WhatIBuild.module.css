@@ -31,6 +31,9 @@
 }
 
 .service-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   transition: transform 0.35s ease;
 }
 
@@ -61,6 +64,24 @@
   font-size: 16px;
   line-height: 28px;
   color: var(--color-lightn);
+}
+
+.card-link {
+  margin-top: auto;
+  align-self: flex-start;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.card-link:hover {
+  color: var(--color-white);
+}
+
+.card-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 @media (max-width: 1199px) {

@@ -8,7 +8,7 @@ describe("BlogPage loading", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Ideas and updates worth your time.",
+        name: "Notes on building software.",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("search")).toBeInTheDocument();

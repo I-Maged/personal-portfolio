@@ -1,27 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import styles from "./NavLinks.module.css";
 import { usePathname } from "next/navigation";
+import styles from "./NavLinks.module.css";
 
-import { links } from "@/lib/links";
+import { isActivePath, links } from "@/lib/links";
 
 export default function NavLinks() {
   const pathname = usePathname();
-  const isActive = pathname;
 
   return (
     <nav className={styles.navLinks} aria-label="Main navigation">
-      {links.map((l) => (
-        <Link
-          className={`${isActive === l.href ? styles.active : ""}`}
+      {links.map((l) => {
+        const active = isActivePath(pathname, l.href);
 
-          key={l.href}
-          href={l.href}
-        >
-          {l.label}
-        </Link>
-      ))}
+        return (
+          <Link
+            className={`${active ? styles.active : ""}`}
+            aria-current={active ? "page" : undefined}
+            key={l.href}
+            href={l.href}
+          >
+            {l.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

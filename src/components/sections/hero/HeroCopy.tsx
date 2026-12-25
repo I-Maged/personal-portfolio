@@ -6,20 +6,23 @@ import Skills from "./Skills";
 export default function HeroCopy() {
   return (
     <div className={styles.heroCopy}>
-      <Tag>Welcome to my world</Tag>
+      <Tag>Full-Stack Developer</Tag>
       <h1>
-        Hi, I&apos;m <span>Maged</span>
-        <br />A Creative Developer.
+        Hi, I&apos;m <span>Maged</span>. I build web apps end to end.
       </h1>
-      <h2>I build thoughtful digital experiences.</h2>
+      <h2>React, Next.js, TypeScript, Node and Postgres.</h2>
       <p>
-        I&apos;m a web developer focused on creating clean, accessible, and
-        engaging digital products. I turn complex ideas into simple experiences
-        that people love to use.
+        My latest project answers Arabic legal questions and names the law, the
+        article and the page behind every answer. The blog on this site is
+        written by a pipeline I built and run: feeds, a relevance gate, article
+        extraction, then the writing.
       </p>
       <HeroActions />
       <div className={styles.miniTitle}>Skills I use:</div>
       <Skills />
+      <p className={styles.skillsNote}>
+        Also: pgvector, embeddings, RAG, citation resolution.
+      </p>
     </div>
   );
 }
