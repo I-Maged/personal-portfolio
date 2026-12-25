@@ -5,17 +5,23 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import BlogPage, { metadata } from "@/app/blog/page";
+import BlogPage, { generateMetadata } from "@/app/blog/page";
 
-const mocks = vi.hoisted(() => ({ listPublishedArticles: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  listPublishedArticles: vi.fn(),
+}));
 vi.mock("@/lib/blog/data", () => ({
+  PAGE_SIZE: 8,
   listPublishedArticles: mocks.listPublishedArticles,
 }));
 
+type SearchParams = Promise<{ page?: string | string[] }>;
+type BlogPageProps = { searchParams: SearchParams };
+
 type SuspenseElement = ReactElement<{
-  children: ReactElement;
+  children: ReactElement<BlogPageProps>;
   fallback: ReactElement;
 }>;
 
@@ -32,29 +38,94 @@ function findSuspense(node: ReactNode): SuspenseElement | null {
   return null;
 }
 
-async function renderPublishedArticles() {
-  const suspense = findSuspense(BlogPage());
+async function renderPublishedArticles(searchParams: SearchParams) {
+  const suspense = findSuspense(BlogPage({ searchParams }));
   if (!suspense) throw new Error("Suspense boundary not found");
-  const component = suspense.props.children.type as () => Promise<ReactNode>;
-  const node = await component();
+  const component = suspense.props.children.type as (
+    props: BlogPageProps,
+  ) => Promise<ReactNode>;
+  const node = await component({ searchParams });
   return render(node as ReactElement);
 }
+
+const firstArticle = {
+  id: "a-1",
+  slug: "first-article",
+  title: "First article",
+  summary: "The first summary.",
+  createdAt: new Date("2026-11-29T00:00:00.000Z"),
+  publishedAt: new Date("2026-11-30T00:00:00.000Z"),
+  sources: [{ id: "s-1", title: "Source", url: "https://example.com" }],
+};
+
+const secondArticle = {
+  id: "a-2",
+  slug: "second-article",
+  title: "Second article",
+  summary: "The second summary.",
+  createdAt: new Date("2026-11-28T00:00:00.000Z"),
+  publishedAt: new Date("2026-11-29T00:00:00.000Z"),
+  sources: [],
+};
 
 describe("BlogPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.listPublishedArticles.mockResolvedValue([]);
+    mocks.listPublishedArticles.mockResolvedValue({
+      articles: [],
+      total: 0,
+      pageCount: 0,
+    });
   });
 
-  it("describes the journal in its metadata", () => {
-    expect(metadata.title).toBe("Tech Journal | Maged Hanafy");
-    expect(metadata.description).toContain("source-backed technology articles");
-    expect(metadata.alternates?.canonical).toBe("/blog");
-    expect(metadata.openGraph?.url).toBe("/blog");
+  describe("metadata", () => {
+    it("describes the journal and canonicalizes the first page", async () => {
+      const metadata = await generateMetadata({
+        searchParams: Promise.resolve({}),
+      });
+
+      expect(metadata.title).toBe("Tech Journal | Maged Hanafy");
+      expect(metadata.description).toContain(
+        "source-backed technology articles",
+      );
+      expect(metadata.alternates?.canonical).toBe("/blog");
+      expect(metadata.openGraph?.url).toBe("/blog");
+    });
+
+    it.each([undefined, "1", "0", "-1", "abc", ["1", "2"]])(
+      "canonicalizes page %j to /blog",
+      async (page) => {
+        const metadata = await generateMetadata({
+          searchParams: Promise.resolve({ page }),
+        });
+
+        expect(metadata.alternates?.canonical).toBe("/blog");
+        expect(metadata.openGraph?.url).toBe("/blog");
+      },
+    );
+
+    it("keeps the configured title and uses the requested later page URL", async () => {
+      const metadata = await generateMetadata({
+        searchParams: Promise.resolve({ page: "2" }),
+      });
+
+      expect(metadata.title).toBe("Tech Journal | Maged Hanafy");
+      expect(metadata.alternates?.canonical).toBe("/blog?page=2");
+      expect(metadata.openGraph?.url).toBe("/blog?page=2");
+    });
+
+    it("uses the parsed page number for a later page URL", async () => {
+      const metadata = await generateMetadata({
+        searchParams: Promise.resolve({ page: " 12 " }),
+      });
+
+      expect(metadata.alternates?.canonical).toBe("/blog?page=12");
+      expect(metadata.openGraph?.url).toBe("/blog?page=12");
+    });
   });
 
-  it("renders the heading and the semantic search form", () => {
-    render(<BlogPage />);
+  it("renders the heading and the semantic search form", async () => {
+    render(<BlogPage searchParams={Promise.resolve({})} />);
 
     expect(
       screen.getByRole("heading", {
@@ -73,30 +144,18 @@ describe("BlogPage", () => {
   });
 
   it("renders one card per published article", async () => {
-    mocks.listPublishedArticles.mockResolvedValue([
-      {
-        id: "a-1",
-        slug: "first-article",
-        title: "First article",
-        summary: "The first summary.",
-        createdAt: new Date("2026-11-29T00:00:00.000Z"),
-        publishedAt: new Date("2026-11-30T00:00:00.000Z"),
-        sources: [{ id: "s-1", title: "Source", url: "https://example.com" }],
-      },
-      {
-        id: "a-2",
-        slug: "second-article",
-        title: "Second article",
-        summary: "The second summary.",
-        createdAt: new Date("2026-11-28T00:00:00.000Z"),
-        publishedAt: new Date("2026-11-29T00:00:00.000Z"),
-        sources: [],
-      },
-    ]);
+    mocks.listPublishedArticles.mockResolvedValue({
+      articles: [firstArticle, secondArticle],
+      total: 2,
+      pageCount: 1,
+    });
 
-    await renderPublishedArticles();
+    await renderPublishedArticles(Promise.resolve({}));
 
-    expect(mocks.listPublishedArticles).toHaveBeenCalledOnce();
+    expect(mocks.listPublishedArticles).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 8,
+    });
     expect(screen.getByRole("link", { name: "First article" })).toHaveAttribute(
       "href",
       "/blog/first-article",
@@ -106,10 +165,89 @@ describe("BlogPage", () => {
     ).toHaveAttribute("href", "/blog/second-article");
     expect(screen.getByText("1 source")).toBeInTheDocument();
     expect(screen.getByText("The second summary.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Blog pagination" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders the requested page and pagination below the grid", async () => {
+    mocks.listPublishedArticles.mockResolvedValue({
+      articles: [firstArticle],
+      total: 44,
+      pageCount: 6,
+    });
+
+    const { container } = await renderPublishedArticles(
+      Promise.resolve({ page: "2" }),
+    );
+
+    expect(mocks.listPublishedArticles).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 8,
+    });
+    const grid = container.querySelector(".articleGrid");
+    const nav = screen.getByRole("navigation", { name: "Blog pagination" });
+    expect(grid).not.toBeNull();
+    if (!grid) throw new Error("Article grid not found");
+    expect(
+      grid.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it.each(["0", "-1", "abc", "2.5"])(
+    "treats page %s as the first page",
+    async (page) => {
+      mocks.listPublishedArticles.mockResolvedValue({
+        articles: [firstArticle],
+        total: 44,
+        pageCount: 6,
+      });
+
+      const { container } = await renderPublishedArticles(
+        Promise.resolve({ page }),
+      );
+      const nav = screen.getByRole("navigation", { name: "Blog pagination" });
+
+      expect(mocks.listPublishedArticles).toHaveBeenCalledWith({
+        page: 1,
+        pageSize: 8,
+      });
+      expect(within(nav).getByRole("link", { name: "1" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(
+        container.querySelector("[aria-current='page']"),
+      ).toHaveTextContent("1");
+    },
+  );
+
+  it("clamps a page beyond the end to the last page", async () => {
+    mocks.listPublishedArticles.mockResolvedValue({
+      articles: [firstArticle],
+      total: 44,
+      pageCount: 6,
+    });
+
+    await renderPublishedArticles(Promise.resolve({ page: "99" }));
+    const nav = screen.getByRole("navigation", { name: "Blog pagination" });
+
+    expect(mocks.listPublishedArticles).toHaveBeenCalledWith({
+      page: 99,
+      pageSize: 8,
+    });
+    expect(within(nav).getByRole("link", { name: "6" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("explains the empty state when nothing is published", async () => {
-    await renderPublishedArticles();
+    await renderPublishedArticles(Promise.resolve({}));
 
     expect(
       screen.getByRole("heading", {
@@ -119,10 +257,15 @@ describe("BlogPage", () => {
     expect(
       screen.getByText(/New technology stories are researched daily/),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Blog pagination" }),
+    ).not.toBeInTheDocument();
   });
 
   it("provides a card skeleton fallback while articles load", () => {
-    const suspense = findSuspense(BlogPage());
+    const suspense = findSuspense(
+      BlogPage({ searchParams: Promise.resolve({}) }),
+    );
     if (!suspense) throw new Error("Suspense boundary not found");
 
     const rendered = render(suspense.props.fallback);
