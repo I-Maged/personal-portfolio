@@ -63,6 +63,17 @@ describe("ContactForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses the updated subject and message placeholders", () => {
+    render(<ContactForm action={action} />);
+
+    expect(
+      screen.getByPlaceholderText("What's this about?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("A few lines is enough."),
+    ).toBeInTheDocument();
+  });
+
   it("labels the submit button and disables it while sending", async () => {
     action.mockImplementation(() => new Promise<ContactState>(() => {}));
     const { container } = render(<ContactForm action={action} />);

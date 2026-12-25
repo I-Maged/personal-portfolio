@@ -34,13 +34,13 @@ export default function ContactForm({ action }: ContactFormProps) {
         />
       </Field>
       <Field label="Subject" htmlFor="subject" full>
-        <input id="subject" name="subject" placeholder="How can I help you?" />
+        <input id="subject" name="subject" placeholder="What's this about?" />
       </Field>
       <Field label="Your message" htmlFor="message" full>
         <textarea
           id="message"
           name="message"
-          placeholder="Tell me a little about your project..."
+          placeholder="A few lines is enough."
           required
         />
       </Field>

@@ -4,6 +4,12 @@ import Container from "@/components/ui/Container";
 
 import { DM_Sans, Space_Grotesk } from "next/font/google";
 import type { Metadata } from "next";
+import {
+  resolveSiteUrl,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+} from "@/lib/site";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -19,8 +25,20 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Maged Hanafy — Creative Developer",
-  description: "Personal Portfolio",
+  metadataBase: resolveSiteUrl(),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    type: "website",
+    siteName: SITE_NAME,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

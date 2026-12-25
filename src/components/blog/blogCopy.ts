@@ -1,8 +1,8 @@
 export const BLOG_PAGE = {
   tag: "The tech journal",
-  title: "Ideas and updates worth your time.",
+  title: "Notes on building software.",
   intro:
-    "Concise, research-backed notes on technology and the changes shaping how we build software.",
+    "Short, sourced posts on AI and software engineering. Every claim links to the article it came from.",
 };
 
 export const SEARCH_PAGE = {

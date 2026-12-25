@@ -5,81 +5,97 @@ import Hero from "@/components/sections/hero/Hero";
 import HeroActions from "@/components/sections/hero/HeroActions";
 import HeroCopy from "@/components/sections/hero/HeroCopy";
 import HeroImage from "@/components/sections/hero/HeroImage";
-import Portrait from "@/components/sections/hero/Portrait";
-import PortraitFrame from "@/components/sections/hero/PortraitFrame";
 import Skills from "@/components/sections/hero/Skills";
-import Services from "@/components/sections/services/Services";
+import WhatIBuild from "@/components/sections/what-i-build/WhatIBuild";
+import { projects } from "@/lib/projects";
+
+const HERO_IMAGE_ALT =
+  "The legal assistant answering a question about notice periods, with three citation cards and a sources list naming the law, article and page.";
+const HERO_LINK_NAME =
+  "Open the Egyptian Legislation RAG project to see how answers cite the law, article and page.";
+const HERO_PARAGRAPH =
+  "My latest project answers Arabic legal questions and names the law, the article and the page behind every answer. The blog on this site is written by a pipeline I built and run: feeds, a relevance gate, article extraction, then the writing.";
 
 describe("Hero", () => {
-  it("renders the introduction copy and portrait in the home section", () => {
+  it("renders the introduction copy and a linked screenshot in the home section", () => {
     const { container } = render(<Hero />);
 
     expect(container.querySelector("section#home")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Hi, I'm Maged",
+      "Hi, I'm Maged. I build web apps end to end.",
     );
+    const link = screen.getByRole("link", { name: HERO_LINK_NAME });
+    expect(link).toHaveAttribute("href", "/projects#rag");
     expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
+      within(link).getByRole("img", { name: HERO_IMAGE_ALT }),
+    ).toHaveAttribute("alt", HERO_IMAGE_ALT);
+    expect(
+      screen.queryByRole("img", { name: "Abstract portrait placeholder" }),
+    ).toBeNull();
   });
 });
 
 describe("HeroCopy", () => {
-  it("introduces the developer, actions, and skills", () => {
+  it("introduces the full-stack developer with the new copy, actions and skills", () => {
     const { container } = render(<HeroCopy />);
 
-    expect(screen.getByText("Welcome to my world")).toBeInTheDocument();
+    expect(screen.getByText("Full-Stack Developer")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Hi, I'm Maged. I build web apps end to end.",
+    );
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "I build thoughtful digital experiences.",
+        name: "React, Next.js, TypeScript, Node and Postgres.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Skills I use:")).toBeInTheDocument();
+    expect(screen.getByText(HERO_PARAGRAPH)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Say Hello ↗" }),
+      screen.getByText("Also: pgvector, embeddings, RAG, citation resolution."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Skills I use:")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.getByRole("link", { name: "Say hello ↗" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
     expect(container.querySelectorAll("svg")).toHaveLength(14);
   });
 });
 
 describe("HeroActions", () => {
-  it("links both calls to action to the contact page", () => {
+  it("links work to projects and the greeting to contact", () => {
     render(<HeroActions />);
 
-    expect(screen.getByRole("link", { name: "Say Hello ↗" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.getByRole("link", { name: "Say hello ↗" })).toHaveAttribute(
       "href",
       "/contact",
     );
-    expect(
-      screen.getByRole("link", { name: "View My Work ↓" }),
-    ).toHaveAttribute("href", "/contact");
   });
 });
 
-describe("portrait components", () => {
-  it("provides an accessible abstract portrait", () => {
-    render(<Portrait />);
-
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
-  });
-
-  it("wraps the portrait in a hero image frame", () => {
+describe("HeroImage", () => {
+  it("links the framed RAG answer screenshot to the RAG project", () => {
     const { container } = render(<HeroImage />);
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
-    expect(container.querySelector("div")).toBeInTheDocument();
-  });
 
-  it("renders a portrait frame around its child", () => {
-    render(<PortraitFrame />);
+    const link = screen.getByRole("link", { name: HERO_LINK_NAME });
+    expect(link).toHaveAttribute("href", "/projects#rag");
 
-    expect(
-      screen.getByRole("img", { name: "Abstract portrait placeholder" }),
-    ).toBeInTheDocument();
+    const image = within(link).getByRole("img", { name: HERO_IMAGE_ALT });
+    expect(image).toHaveAttribute("alt", HERO_IMAGE_ALT);
+    expect(image.getAttribute("alt")?.trim()).not.toBe("");
+    expect(image.getAttribute("src")).toContain("answer-citations");
+    expect(image).toHaveAttribute("width", "1731");
+    expect(image).toHaveAttribute("height", "1190");
+    expect(image).toHaveAttribute("sizes");
+    expect(container.firstElementChild).toBe(link.parentElement);
   });
 });
 
@@ -91,7 +107,7 @@ describe("Skills", () => {
 });
 
 describe("About", () => {
-  it("lists the three education entries", () => {
+  it("renders the two new paragraphs and the condensed education list", () => {
     const { container } = render(<About />);
 
     expect(
@@ -101,78 +117,118 @@ describe("About", () => {
       screen.getByRole("heading", { level: 3, name: "Education" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        "I'm a full-stack developer in Cairo. I build web applications with React, Next.js, TypeScript and Node, and I care most about the part after the demo: citations that resolve, pipelines that run on their own, error states that tell the truth.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Right now I'm looking for my first full-time role on a team that ships. The projects below are what I would want you to judge me on.",
+      ),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("article")).toHaveLength(1);
+    expect(
       screen.getByText("Professional Master in Software Engineering"),
     ).toBeInTheDocument();
     expect(screen.getByText("2025 - 2026")).toBeInTheDocument();
-    expect(container.querySelectorAll("article")).toHaveLength(3);
+    expect(
+      screen.getByText(
+        "Faculty of Graduate Studies for Statistical Research - Cairo University",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Pre-Master's in Software Engineering (2024 - 2025) and Professional Graduate Studies Diploma in Software Engineering (2023 - 2024).",
+      ),
+    ).toBeInTheDocument();
   });
 });
 
-describe("Services", () => {
-  const expectedServices = [
+describe("WhatIBuild", () => {
+  const expectedOfferings = [
     {
-      title: "Frontend",
+      title: "Interfaces",
       description:
-        "Building responsive, accessible interfaces that turn designs into intuitive, high-performing experiences across devices and modern browsers.",
+        "React and Next.js with accessible, responsive UI. This site is the example.",
+      linkLabel: "See how this site is built",
+      href: "/projects#site",
     },
     {
-      title: "Backend",
+      title: "Back end and data",
       description:
-        "Developing secure, scalable server-side systems, APIs, and databases that power reliable applications and seamless data-driven functionality.",
+        "Node, Postgres and Prisma. The daily blog runs on a pipeline I built: feeds, a relevance gate, extraction and writing.",
+      linkLabel: "See how the blog runs",
+      href: "/projects#blog-pipeline",
     },
     {
-      title: "Full-Stack",
+      title: "AI and retrieval",
       description:
-        "Delivering end-to-end applications, connecting polished user interfaces with robust backend services, databases, and reliable deployment workflows.",
-    },
-    {
-      title: "AI Engineering",
-      description:
-        "Integrating intelligent models into practical products, building AI-powered features that automate processes, enhance decisions, and improve user experiences.",
+        "Embeddings, vector search and citation resolution. The legal assistant answers only from retrieved law and names the article and page.",
+      linkLabel: "See how answers are cited",
+      href: "/projects#rag",
     },
   ];
 
-  it("renders the services section heading", () => {
-    const { container } = render(<Services />);
+  it("renders the What I build heading", () => {
+    const { container } = render(<WhatIBuild />);
 
-    expect(container.querySelector("section#features")).toBeInTheDocument();
-    expect(screen.getByText("Services")).toBeInTheDocument();
+    expect(container.querySelector("section#what-i-build")).toBeInTheDocument();
+    expect(screen.getByText("What I build")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "What I Do" }),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Three things I can show you",
+      }),
     ).toBeInTheDocument();
   });
 
-  it("renders one card per service in order", () => {
-    render(<Services />);
+  it("renders one card per offering in order", () => {
+    render(<WhatIBuild />);
 
     expect(screen.getAllByRole("article")).toHaveLength(
-      expectedServices.length,
+      expectedOfferings.length,
     );
     expect(
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(expectedServices.map(({ title }) => title));
+    ).toEqual(expectedOfferings.map(({ title }) => title));
   });
 
-  it("pairs each service title with its own description", () => {
-    render(<Services />);
+  it("pairs each offering with its description and project link", () => {
+    render(<WhatIBuild />);
 
     screen.getAllByRole("article").forEach((card, index) => {
-      const { title, description } = expectedServices[index];
+      const { title, description, linkLabel, href } = expectedOfferings[index];
 
       expect(within(card).getByRole("heading", { level: 3 }).textContent).toBe(
         title,
       );
       expect(within(card).getByText(description)).toBeInTheDocument();
+      expect(
+        within(card).getByRole("link", { name: linkLabel }),
+      ).toHaveAttribute("href", href);
     });
   });
 
-  it("keeps the service icons decorative", () => {
-    const { container } = render(<Services />);
+  it("points every card link at a real project anchor", () => {
+    render(<WhatIBuild />);
+    const projectIds = new Set(projects.map((project) => project.id));
+
+    screen.getAllByRole("article").forEach((card) => {
+      const link = within(card).getByRole("link");
+      const href = link.getAttribute("href") ?? "";
+
+      expect(href).toMatch(/^\/projects#[a-z-]+$/);
+      expect(projectIds.has(href.slice("/projects#".length))).toBe(true);
+    });
+  });
+
+  it("keeps the offering icons decorative", () => {
+    const { container } = render(<WhatIBuild />);
     const icons = container.querySelectorAll("svg");
 
-    expect(icons).toHaveLength(expectedServices.length);
+    expect(icons).toHaveLength(expectedOfferings.length);
     icons.forEach((icon) => {
       expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
     });

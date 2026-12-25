@@ -1,10 +1,47 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import Home from "@/app/page";
 
-describe("Home (smoke)", () => {
-  it("renders without crashing", () => {
-    render(<Home />);
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+describe("Home", () => {
+  it("renders the hero, about and What I build sections with the new copy", () => {
+    const { container } = render(<Home />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Hi, I'm Maged. I build web apps end to end.",
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "React, Next.js, TypeScript, Node and Postgres.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.getByRole("link", { name: "Say hello ↗" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "About Me" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Three things I can show you",
+      }),
+    ).toBeInTheDocument();
+
+    const cards = screen.getAllByRole("article");
+    const card = cards.find((article) =>
+      within(article).queryByRole("heading", { level: 3, name: "Interfaces" }),
+    );
+    expect(card).toBeDefined();
+    expect(
+      within(card!).getByRole("link", { name: "See how this site is built" }),
+    ).toHaveAttribute("href", "/projects#site");
+    expect(container.textContent).not.toContain("Crafted with care");
+    expect(container.textContent).not.toContain("\u2014");
   });
 });
