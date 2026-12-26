@@ -76,7 +76,7 @@ the journal at `/blog`, and the private review page at `/admin`.
 | `EMBEDDING_MODEL`                      | Cloudflare Workers AI embedding model. Defaults to `@cf/baai/bge-m3`; ignored by the OpenRouter fallback.                                                                                       |
 | `CLOUDFLARE_ACCOUNT_ID`                | Cloudflare account ID used for Workers AI embeddings.                                                                                                                                           |
 | `CLOUDFLARE_API_TOKEN`                 | Cloudflare API token with Workers AI access.                                                                                                                                                    |
-| `SEARCH_MIN_SIMILARITY`                | Optional cosine-similarity cutoff for semantic search, from `0` to `1`. Defaults to `0.5`; exact keyword matches are accepted regardless of this score. Tune when changing the embedding model. |
+| `SEARCH_MIN_SIMILARITY`                | Optional cosine-similarity cutoff for semantic search, from `0` to `1`. Defaults to `0.44`; exact keyword matches are accepted regardless of this score. Tune when changing the embedding model. |
 
 Use the Supabase database connection settings appropriate for your deployment:
 the application uses a small server-side connection pool, while migrations
