@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { embedText } from "@/lib/embeddings/provider";
 import { assertPublishableEmbedding } from "@/lib/blog/publishing";
-import { upsertArticleEmbedding } from "@/lib/blog/reembed";
+import {
+  buildArticleEmbeddingText,
+  upsertArticleEmbedding,
+} from "@/lib/blog/reembed";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -125,7 +128,11 @@ export async function updateDraft(
     return { ok: false, error: validationError };
   }
 
-  const embeddingText = `${title}\n${summary}\n${content}`;
+  const embeddingText = buildArticleEmbeddingText({
+    title,
+    summary,
+    content,
+  });
 
   let prepared: Awaited<ReturnType<typeof embedText>>;
   try {
