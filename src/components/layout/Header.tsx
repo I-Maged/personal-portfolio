@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 
 import NavLinks from "./NavLinks";
 import Brand from "./Brand";
@@ -13,11 +13,27 @@ import { RxHamburgerMenu } from "react-icons/rx";
 
 export default function Header() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSticky, setIsSticky] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsSticky(window.scrollY > 8);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   return (
     <>
-      <header className={`${styles["site-header"]}`} id="siteHeader">
+      <header
+        className={`${styles["site-header"]}${isSticky ? ` ${styles["is-sticky"]}` : ""}`}
+        id="siteHeader"
+      >
         <div className={styles["header-inner"]}>
           <Brand />
 

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getPublishedArticle,
   listAdminDrafts,
+  listAdminPublishedArticles,
   listPublishedArticles,
+  listPublishedArticleSitemapEntries,
   listRecentGenerationRuns,
   PAGE_SIZE,
   searchPublishedArticles,
@@ -312,6 +314,20 @@ describe("blog data access", () => {
     });
   });
 
+  it("lists every published article slug and date for the sitemap", async () => {
+    const entries = [
+      { slug: "one", publishedAt: new Date("2026-12-25T10:00:00.000Z") },
+    ];
+    mocks.articleFindMany.mockResolvedValue(entries);
+
+    await expect(listPublishedArticleSitemapEntries()).resolves.toBe(entries);
+    expect(mocks.articleFindMany).toHaveBeenCalledWith({
+      where: { status: "published" },
+      select: { slug: true, publishedAt: true },
+      orderBy: { publishedAt: "desc" },
+    });
+  });
+
   it("lists the newest drafts with ordered sources", async () => {
     const drafts = [{ id: "d-1" }];
     mocks.articleFindMany.mockResolvedValue(drafts);
@@ -326,6 +342,24 @@ describe("blog data access", () => {
         },
       },
       orderBy: { createdAt: "desc" },
+      take: 30,
+    });
+  });
+
+  it("lists the newest published articles with ordered sources for editing", async () => {
+    const published = [{ id: "p-1" }];
+    mocks.articleFindMany.mockResolvedValue(published);
+
+    await expect(listAdminPublishedArticles()).resolves.toBe(published);
+    expect(mocks.articleFindMany).toHaveBeenCalledWith({
+      where: { status: "published" },
+      include: {
+        sources: {
+          select: { id: true, title: true, url: true },
+          orderBy: { position: "asc" },
+        },
+      },
+      orderBy: { publishedAt: "desc" },
       take: 30,
     });
   });

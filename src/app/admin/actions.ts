@@ -144,11 +144,11 @@ export async function updateDraft(
   try {
     const slug = await prisma.$transaction(async (transaction) => {
       const result = await transaction.article.updateMany({
-        where: { id: articleId, status: "draft" },
+        where: { id: articleId, status: { in: ["draft", "published"] } },
         data: { title, summary, content },
       });
       if (result.count !== 1) {
-        throw new Error("The draft is no longer available to edit");
+        throw new Error("The article is no longer available to edit");
       }
 
       const article = await transaction.article.findUniqueOrThrow({
@@ -167,6 +167,7 @@ export async function updateDraft(
     });
 
     revalidatePath("/admin");
+    revalidatePath("/blog");
     revalidatePath(`/blog/${slug}`);
     return { ok: true };
   } catch (error) {

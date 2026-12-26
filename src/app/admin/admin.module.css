@@ -99,6 +99,12 @@
   line-height: 1.65;
 }
 
+.publishedDate {
+  margin-top: 8px;
+  color: var(--color-body);
+  font-size: 14px;
+}
+
 .draftSummary {
   margin-top: 12px;
 }
