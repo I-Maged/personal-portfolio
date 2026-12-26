@@ -173,7 +173,7 @@ describe("admin server actions", () => {
       );
       expect(mocks.transaction).toHaveBeenCalledOnce();
       expect(mocks.tx.article.updateMany).toHaveBeenCalledWith({
-        where: { id: articleId, status: "draft" },
+        where: { id: articleId, status: { in: ["draft", "published"] } },
         data: {
           title: "New title",
           summary: "New summary",
@@ -192,6 +192,7 @@ describe("admin server actions", () => {
       expect(dimensions).toBe(2);
       expect(mocks.revalidatePath.mock.calls.map((call) => call[0])).toEqual([
         "/admin",
+        "/blog",
         "/blog/published-slug",
       ]);
     });
@@ -218,20 +219,42 @@ describe("admin server actions", () => {
       expect(mocks.revalidatePath).not.toHaveBeenCalled();
     });
 
-    it("returns an error for published or archived articles without changing them", async () => {
-      mocks.tx.article.updateMany.mockResolvedValue({ count: 0 });
+    it("updates a published article and revalidates /blog and its article page", async () => {
+      mocks.tx.article.updateMany.mockImplementation(
+        ({ where }: { where: { status: { in: string[] } } }) =>
+          Promise.resolve({
+            count: where.status.in.includes("published") ? 1 : 0,
+          }),
+      );
 
-      await expect(updateDraft(editForm())).resolves.toEqual({
-        ok: false,
-        error: "The draft is no longer available to edit",
-      });
+      await expect(updateDraft(editForm())).resolves.toEqual({ ok: true });
       expect(mocks.tx.article.updateMany).toHaveBeenCalledWith({
-        where: { id: articleId, status: "draft" },
+        where: { id: articleId, status: { in: ["draft", "published"] } },
         data: {
           title: "Updated title",
           summary: "Updated summary",
           content: "Updated content",
         },
+      });
+      expect(mocks.tx.$executeRaw).toHaveBeenCalledOnce();
+      expect(mocks.revalidatePath.mock.calls.map((call) => call[0])).toEqual([
+        "/admin",
+        "/blog",
+        "/blog/published-slug",
+      ]);
+    });
+
+    it("refuses to edit an archived article without touching embeddings or revalidating", async () => {
+      mocks.tx.article.updateMany.mockImplementation(
+        ({ where }: { where: { status: { in: string[] } } }) =>
+          Promise.resolve({
+            count: where.status.in.includes("archived") ? 1 : 0,
+          }),
+      );
+
+      await expect(updateDraft(editForm())).resolves.toEqual({
+        ok: false,
+        error: "The article is no longer available to edit",
       });
       expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
       expect(mocks.revalidatePath).not.toHaveBeenCalled();

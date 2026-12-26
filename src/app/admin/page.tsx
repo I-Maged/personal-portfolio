@@ -5,7 +5,11 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { requireAdmin } from "@/lib/admin";
 import EditDraftForm from "@/components/admin/EditDraftForm";
-import { listAdminDrafts, listRecentGenerationRuns } from "@/lib/blog/data";
+import {
+  listAdminDrafts,
+  listAdminPublishedArticles,
+  listRecentGenerationRuns,
+} from "@/lib/blog/data";
 import {
   archiveDraft,
   logoutAdmin,
@@ -19,7 +23,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
+export const instant = false;
+
+type AdminUser = Awaited<ReturnType<typeof requireAdmin>>;
+
+export default async function AdminPage() {
+  const user = await requireAdmin();
+
   return (
     <Suspense
       fallback={
@@ -28,16 +38,16 @@ export default function AdminPage() {
         </section>
       }
     >
-      <AdminDashboard />
+      <AdminDashboard user={user} />
     </Suspense>
   );
 }
 
-async function AdminDashboard() {
+async function AdminDashboard({ user }: { user: AdminUser }) {
   await connection();
-  const user = await requireAdmin();
-  const [drafts, runs] = await Promise.all([
+  const [drafts, published, runs] = await Promise.all([
     listAdminDrafts(),
+    listAdminPublishedArticles(),
     listRecentGenerationRuns(),
   ]);
 
@@ -126,6 +136,61 @@ async function AdminDashboard() {
             <p className={styles.emptyState}>
               No drafts are waiting for review.
             </p>
+          )}
+        </section>
+
+        <section aria-labelledby="published-title">
+          <h2 className={styles.sectionTitle} id="published-title">
+            Published articles ({published.length})
+          </h2>
+          {published.length > 0 ? (
+            <div className={styles.draftList}>
+              {published.map((article) => (
+                <article className={styles.draft} key={article.id}>
+                  <h3>{article.title}</h3>
+                  {article.publishedAt ? (
+                    <p className={styles.publishedDate}>
+                      <time dateTime={article.publishedAt.toISOString()}>
+                        {new Intl.DateTimeFormat("en", {
+                          dateStyle: "long",
+                        }).format(article.publishedAt)}
+                      </time>
+                    </p>
+                  ) : null}
+                  <p className={styles.draftSummary}>{article.summary}</p>
+                  <details className={styles.editDisclosure}>
+                    <summary className={styles.editSummary}>Edit draft</summary>
+                    <EditDraftForm
+                      articleId={article.id}
+                      title={article.title}
+                      summary={article.summary}
+                      content={article.content}
+                      action={updateDraft}
+                    />
+                  </details>
+                  {article.sources.length > 0 ? (
+                    <ol
+                      className={styles.sourceList}
+                      aria-label="Article sources"
+                    >
+                      {article.sources.map((source) => (
+                        <li key={source.id}>
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {source.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.emptyState}>No published articles yet.</p>
           )}
         </section>
 

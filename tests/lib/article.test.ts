@@ -118,10 +118,74 @@ describe("parseArticleDraft", () => {
     });
   });
 
+  it("cuts titles longer than 90 characters at the last complete word", () => {
+    const title =
+      "Designing resilient distributed systems that stay fast under heavy traffic and keep teams productive across every region";
+
+    expect(parseArticleDraft(draft({ title }), citations).title).toBe(
+      "Designing resilient distributed systems that stay fast under heavy traffic and keep teams",
+    );
+  });
+
+  it("cuts a title that reaches exactly 100 characters", () => {
+    const title =
+      "Designing resilient distributed systems that stay fast under heavy traffic and keep teams productive";
+
+    const result = parseArticleDraft(draft({ title }), citations);
+
+    expect(result.title).toBe(
+      "Designing resilient distributed systems that stay fast under heavy traffic and keep teams",
+    );
+    expect(result.title.length).toBeLessThanOrEqual(90);
+  });
+
+  it("leaves titles of 90 characters or fewer unchanged", () => {
+    const ninetyCharacters = `${"a".repeat(45)} ${"b".repeat(44)}`;
+    expect(ninetyCharacters).toHaveLength(90);
+    expect(
+      parseArticleDraft(draft({ title: ninetyCharacters }), citations).title,
+    ).toBe(ninetyCharacters);
+
+    const ninetyOneCharacters = `${"a".repeat(45)} ${"b".repeat(45)}`;
+    expect(ninetyOneCharacters).toHaveLength(91);
+    expect(
+      parseArticleDraft(draft({ title: ninetyOneCharacters }), citations).title,
+    ).toBe("a".repeat(45));
+  });
+
+  it("strips trailing punctuation, ellipses and dangling connectors from cut titles", () => {
+    const prefix = "alpha ".repeat(13);
+    const tail = "gamma".repeat(12);
+
+    expect(
+      parseArticleDraft(
+        draft({ title: `${prefix}platform, ${tail}` }),
+        citations,
+      ).title,
+    ).toBe(`${prefix}platform`);
+    expect(
+      parseArticleDraft(
+        draft({ title: `${prefix}platform… ${tail}` }),
+        citations,
+      ).title,
+    ).toBe(`${prefix}platform`);
+
+    const connectorPrefix = "alpha ".repeat(14);
+    expect(
+      parseArticleDraft(
+        draft({ title: `${connectorPrefix}and ${tail}` }),
+        citations,
+      ).title,
+    ).toBe(connectorPrefix.trim());
+  });
+
+  it("truncates an overlong single-word title instead of rejecting it", () => {
+    expect(
+      parseArticleDraft(draft({ title: "t".repeat(181) }), citations).title,
+    ).toBe("t".repeat(90));
+  });
+
   it("enforces field and source-count limits", () => {
-    expect(() =>
-      parseArticleDraft(draft({ title: "t".repeat(181) }), citations),
-    ).toThrow(incomplete);
     expect(() =>
       parseArticleDraft(draft({ summary: "s".repeat(501) }), citations),
     ).toThrow(incomplete);

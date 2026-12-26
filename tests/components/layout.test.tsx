@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/layout/Brand";
 import NavLinks from "@/components/layout/NavLinks";
 import Header from "@/components/layout/Header";
@@ -149,6 +149,63 @@ describe("Header", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     fireEvent.click(within(drawer()!).getByRole("link", { name: "Home" }));
     expect(drawer()).toBeNull();
+  });
+
+  describe("sticky state", () => {
+    function setScrollY(value: number) {
+      Object.defineProperty(window, "scrollY", {
+        configurable: true,
+        writable: true,
+        value,
+      });
+    }
+
+    afterEach(() => {
+      setScrollY(0);
+    });
+
+    it("adds is-sticky above the threshold and removes it at the top", () => {
+      const { container } = render(<Header />);
+      const header = container.querySelector("header")!;
+
+      expect(header).not.toHaveClass("is-sticky");
+
+      setScrollY(9);
+      fireEvent.scroll(window);
+      expect(header).toHaveClass("is-sticky");
+
+      setScrollY(8);
+      fireEvent.scroll(window);
+      expect(header).not.toHaveClass("is-sticky");
+
+      setScrollY(0);
+      fireEvent.scroll(window);
+      expect(header).not.toHaveClass("is-sticky");
+    });
+
+    it("registers a passive scroll listener and cleans it up on unmount", () => {
+      const addSpy = vi.spyOn(window, "addEventListener");
+      const removeSpy = vi.spyOn(window, "removeEventListener");
+      const { unmount } = render(<Header />);
+
+      const scrollCall = addSpy.mock.calls.find(
+        ([eventName]) => eventName === "scroll",
+      );
+      expect(scrollCall?.[1]).toEqual(expect.any(Function));
+      expect(scrollCall?.[2]).toEqual({ passive: true });
+
+      unmount();
+      expect(removeSpy).toHaveBeenCalledWith("scroll", scrollCall![1]);
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    });
+
+    it("applies the sticky class immediately when mounted mid-page", () => {
+      setScrollY(40);
+      const { container } = render(<Header />);
+
+      expect(container.querySelector("header")).toHaveClass("is-sticky");
+    });
   });
 });
 

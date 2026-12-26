@@ -70,6 +70,14 @@ export async function listPublishedArticles({
   return { articles, total, pageCount };
 }
 
+export async function listPublishedArticleSitemapEntries() {
+  return prisma.article.findMany({
+    where: { status: "published" },
+    select: { slug: true, publishedAt: true },
+    orderBy: { publishedAt: "desc" },
+  });
+}
+
 export async function getPublishedArticle(slug: string) {
   "use cache";
   cacheLife("minutes");
@@ -173,6 +181,24 @@ export async function listAdminDrafts() {
       },
     },
     orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+}
+
+export async function listAdminPublishedArticles() {
+  return prisma.article.findMany({
+    where: { status: "published" },
+    include: {
+      sources: {
+        select: {
+          id: true,
+          title: true,
+          url: true,
+        },
+        orderBy: { position: "asc" },
+      },
+    },
+    orderBy: { publishedAt: "desc" },
     take: 30,
   });
 }

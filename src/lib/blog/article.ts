@@ -37,6 +37,66 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
+const MAX_TITLE_LENGTH = 90;
+const TRAILING_PUNCTUATION = /[\s,.;:!?…\-–—]+$/u;
+const TRAILING_WORD = /(?:^|\s)([A-Za-z]+)$/;
+const DANGLING_CONNECTORS = new Set([
+  "a",
+  "about",
+  "after",
+  "against",
+  "an",
+  "and",
+  "are",
+  "as",
+  "at",
+  "be",
+  "before",
+  "between",
+  "but",
+  "by",
+  "during",
+  "for",
+  "from",
+  "in",
+  "into",
+  "is",
+  "nor",
+  "of",
+  "on",
+  "or",
+  "over",
+  "so",
+  "than",
+  "that",
+  "the",
+  "through",
+  "to",
+  "under",
+  "with",
+  "without",
+  "yet",
+]);
+
+function shortenTitle(title: string): string {
+  if (title.length <= MAX_TITLE_LENGTH) {
+    return title;
+  }
+
+  const boundary = title.lastIndexOf(" ", MAX_TITLE_LENGTH);
+  let candidate =
+    boundary > 0 ? title.slice(0, boundary) : title.slice(0, MAX_TITLE_LENGTH);
+
+  while (true) {
+    const trimmed = candidate.replace(TRAILING_PUNCTUATION, "").trimEnd();
+    const lastWord = TRAILING_WORD.exec(trimmed);
+    if (!lastWord || !DANGLING_CONNECTORS.has(lastWord[1].toLowerCase())) {
+      return trimmed;
+    }
+    candidate = trimmed.slice(0, trimmed.length - lastWord[1].length);
+  }
+}
+
 export function parseArticleDraft(
   rawContent: string | null | undefined,
   annotations: unknown,
@@ -53,7 +113,8 @@ export function parseArticleDraft(
     throw new Error("The writing model returned an incomplete article");
   }
 
-  const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
+  const rawTitle = typeof parsed.title === "string" ? parsed.title.trim() : "";
+  const title = shortenTitle(rawTitle);
   const summary =
     typeof parsed.summary === "string" ? parsed.summary.trim() : "";
   const content =

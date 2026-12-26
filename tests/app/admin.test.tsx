@@ -8,6 +8,7 @@ const { events, mocks } = vi.hoisted(() => ({
     connection: vi.fn(),
     requireAdmin: vi.fn(),
     drafts: vi.fn(),
+    published: vi.fn(),
     runs: vi.fn(),
   },
 }));
@@ -16,6 +17,7 @@ vi.mock("next/server", () => ({ connection: mocks.connection }));
 vi.mock("@/lib/admin", () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock("@/lib/blog/data", () => ({
   listAdminDrafts: mocks.drafts,
+  listAdminPublishedArticles: mocks.published,
   listRecentGenerationRuns: mocks.runs,
 }));
 vi.mock("@/app/admin/actions", () => ({
@@ -27,10 +29,18 @@ vi.mock("@/app/admin/actions", () => ({
 
 import AdminPage from "@/app/admin/page";
 
+type DashboardElement = ReactElement<{
+  user: { email: string };
+}>;
+
 async function renderDashboard() {
-  const page = AdminPage() as ReactElement<{ children: ReactElement }>;
+  const page = (await AdminPage()) as ReactElement<{
+    children: DashboardElement;
+  }>;
   const dashboard = page.props.children;
-  const node = await (dashboard.type as () => Promise<ReactNode>)();
+  const node = await (
+    dashboard.type as (props: DashboardElement["props"]) => Promise<ReactNode>
+  )(dashboard.props);
   return render(node as ReactElement);
 }
 
@@ -48,19 +58,50 @@ describe("AdminPage", () => {
       events.push("drafts");
       return [];
     });
+    mocks.published.mockImplementation(async () => {
+      events.push("published");
+      return [];
+    });
     mocks.runs.mockImplementation(async () => {
       events.push("runs");
       return [];
     });
   });
 
-  it("waits for a request before loading authenticated dashboard data", async () => {
-    const page = AdminPage() as ReactElement<{ children: ReactElement }>;
-    const dashboard = page.props.children;
+  it("checks admin access before rendering the Suspense boundary", async () => {
+    const page = (await AdminPage()) as ReactElement<{
+      fallback: ReactElement;
+      children: DashboardElement;
+    }>;
 
-    await (dashboard.type as () => Promise<ReactNode>)();
+    expect(events).toEqual(["admin"]);
+    expect(page.props.fallback).toBeDefined();
 
-    expect(events).toEqual(["connection", "admin", "drafts", "runs"]);
+    await (
+      page.props.children.type as (
+        props: DashboardElement["props"],
+      ) => Promise<ReactNode>
+    )(page.props.children.props);
+
+    expect(events).toEqual([
+      "admin",
+      "connection",
+      "drafts",
+      "published",
+      "runs",
+    ]);
+  });
+
+  it("redirects unauthenticated visitors instead of rendering a meta refresh", async () => {
+    mocks.requireAdmin.mockRejectedValue(
+      new Error("NEXT_REDIRECT;replace;/admin/login;307;"),
+    );
+
+    await expect(AdminPage()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.connection).not.toHaveBeenCalled();
+    expect(mocks.drafts).not.toHaveBeenCalled();
+    expect(mocks.published).not.toHaveBeenCalled();
+    expect(mocks.runs).not.toHaveBeenCalled();
   });
 
   it("shows the signed-in admin and empty-state messages", async () => {
@@ -72,6 +113,7 @@ describe("AdminPage", () => {
     expect(
       screen.getByText("No drafts are waiting for review."),
     ).toBeInTheDocument();
+    expect(screen.getByText("No published articles yet.")).toBeInTheDocument();
     expect(screen.getByText("No generation runs yet.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Sign out" }),
@@ -128,6 +170,57 @@ describe("AdminPage", () => {
     );
   });
 
+  it("renders published articles with date, sources and edit disclosure but no markdown body", async () => {
+    mocks.published.mockResolvedValue([
+      {
+        id: "published-1",
+        title: "A live article",
+        summary: "The live summary.",
+        content: "Full **markdown** body that should stay out of the list. [1]",
+        publishedAt: new Date("2026-12-25T10:00:00.000Z"),
+        sources: [
+          {
+            id: "s-live",
+            title: "Live source",
+            url: "https://example.com/live",
+          },
+        ],
+      },
+    ]);
+
+    const { container } = await renderDashboard();
+
+    expect(
+      screen.getByRole("heading", { name: "Published articles (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "A live article" }),
+    ).toBeInTheDocument();
+    const time = container.querySelector("time");
+    expect(time).toHaveAttribute("dateTime", "2026-12-25T10:00:00.000Z");
+    expect(time).toHaveTextContent("December 25, 2026");
+    expect(
+      screen.getByText("The live summary.", { selector: "p" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Live source" })).toHaveAttribute(
+      "href",
+      "https://example.com/live",
+    );
+    expect(container.querySelector(".draftContent")).toBeNull();
+    expect(screen.getByLabelText("Title")).toHaveValue("A live article");
+    expect(screen.getByLabelText("Summary")).toHaveValue("The live summary.");
+    expect(screen.getByLabelText("Content")).toHaveValue(
+      "Full **markdown** body that should stay out of the list. [1]",
+    );
+    expect(screen.getByText("Edit draft")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Publish" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Archive" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders generation runs with their status, article, and errors", async () => {
     mocks.runs.mockResolvedValue([
       {
@@ -159,8 +252,8 @@ describe("AdminPage", () => {
     expect(screen.getByText("A finished article")).toBeInTheDocument();
   });
 
-  it("shows the loading fallback while the dashboard loads", () => {
-    const page = AdminPage() as ReactElement<{
+  it("shows the loading fallback while the dashboard loads", async () => {
+    const page = (await AdminPage()) as ReactElement<{
       fallback: ReactElement;
     }>;
 
