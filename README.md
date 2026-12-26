@@ -1,4 +1,4 @@
-# Maged Hanafy — portfolio and tech journal
+# Maged Hanafy: portfolio and tech journal
 
 My portfolio, plus a daily technology journal that selects and writes its own articles and publishes only what I approve.
 
@@ -28,7 +28,7 @@ Every page sets its own canonical URL and `og:url`. The social card is generated
 
 ## Local setup
 
-1. Install Node.js 26—the version Vercel uses for builds—though any version from 22 onwards should work. Then install dependencies:
+1. Install Node.js 26, the version Vercel uses for builds—though any version from 22 onwards should work. Then install dependencies:
 
    ```bash
    npm ci
