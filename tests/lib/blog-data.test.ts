@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_MIN_SIMILARITY,
   getPublishedArticle,
   listAdminDrafts,
   listAdminPublishedArticles,
@@ -283,8 +284,16 @@ describe("blog data access", () => {
       expect(query).toBe("runtime updates");
       expect(model).toBe("test-embedding-model");
       expect(dimensions).toBe(2);
-      expect(minSimilarity).toBe(0.5);
+      expect(minSimilarity).toBe(DEFAULT_MIN_SIMILARITY);
       expect(limit).toBe(5);
+    });
+
+    it("uses the measured default minimum similarity when the environment variable is unset", async () => {
+      expect(DEFAULT_MIN_SIMILARITY).toBe(0.44);
+
+      await searchPublishedArticles("runtime");
+
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.44);
     });
 
     it("accepts keyword matches even when similarity is below the cutoff", async () => {
@@ -295,6 +304,21 @@ describe("blog data access", () => {
       expect(sql).toContain("websearch_to_tsquery");
       expect(sql).toContain("OR keyword_rank >= 0.01");
       expect(query).toBe("develop");
+    });
+
+    it("keeps the similarity threshold and keyword fallback together in the production query", async () => {
+      process.env.SEARCH_MIN_SIMILARITY = "0.42";
+
+      await searchPublishedArticles("runtime updates");
+
+      const [strings, , , , , minSimilarity, limit] =
+        mocks.queryRaw.mock.calls[0]!;
+      const sql = Array.from(strings as string[]).join(" ");
+      expect(sql).toMatch(
+        /WHERE similarity >=\s+OR keyword_rank >= 0\.01\s+ORDER BY similarity DESC\s+LIMIT/,
+      );
+      expect(minSimilarity).toBe(0.42);
+      expect(limit).toBe(5);
     });
 
     it("uses the configured minimum similarity", async () => {
@@ -310,7 +334,7 @@ describe("blog data access", () => {
 
       await searchPublishedArticles("runtime");
 
-      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(0.5);
+      expect(mocks.queryRaw.mock.calls[0]![5]).toBe(DEFAULT_MIN_SIMILARITY);
     });
   });
 
