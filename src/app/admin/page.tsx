@@ -4,8 +4,14 @@ import { Suspense } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { requireAdmin } from "@/lib/admin";
+import EditDraftForm from "@/components/admin/EditDraftForm";
 import { listAdminDrafts, listRecentGenerationRuns } from "@/lib/blog/data";
-import { archiveDraft, logoutAdmin, publishDraft } from "./actions";
+import {
+  archiveDraft,
+  logoutAdmin,
+  publishDraft,
+  updateDraft,
+} from "./actions";
 import styles from "./admin.module.css";
 
 export const metadata: Metadata = {
@@ -68,6 +74,16 @@ async function AdminDashboard() {
                       {draft.content}
                     </ReactMarkdown>
                   </div>
+                  <details className={styles.editDisclosure}>
+                    <summary className={styles.editSummary}>Edit draft</summary>
+                    <EditDraftForm
+                      articleId={draft.id}
+                      title={draft.title}
+                      summary={draft.summary}
+                      content={draft.content}
+                      action={updateDraft}
+                    />
+                  </details>
                   {draft.sources.length > 0 ? (
                     <ol
                       className={styles.sourceList}

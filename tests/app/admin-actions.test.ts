@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { archiveDraft, logoutAdmin, publishDraft } from "@/app/admin/actions";
+import {
+  archiveDraft,
+  logoutAdmin,
+  publishDraft,
+  updateDraft,
+} from "@/app/admin/actions";
 
 const articleId = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -12,9 +17,11 @@ const { mocks } = vi.hoisted(() => ({
     transaction: vi.fn(),
     tx: {
       $queryRaw: vi.fn(),
+      $executeRaw: vi.fn(),
       article: { updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
     },
     articleUpdateMany: vi.fn(),
+    embedText: vi.fn(),
   },
 }));
 
@@ -29,10 +36,26 @@ vi.mock("@/lib/prisma", () => ({
     article: { updateMany: mocks.articleUpdateMany },
   },
 }));
+vi.mock("@/lib/embeddings/provider", () => ({
+  embedText: mocks.embedText,
+}));
 
 function form(id: unknown = articleId) {
   const formData = new FormData();
   formData.set("articleId", String(id));
+  return formData;
+}
+
+function editForm(
+  overrides: Partial<
+    Record<"articleId" | "title" | "summary" | "content", string>
+  > = {},
+) {
+  const formData = new FormData();
+  formData.set("articleId", overrides.articleId ?? articleId);
+  formData.set("title", overrides.title ?? "Updated title");
+  formData.set("summary", overrides.summary ?? "Updated summary");
+  formData.set("content", overrides.content ?? "Updated content");
   return formData;
 }
 
@@ -47,11 +70,16 @@ describe("admin server actions", () => {
         callback(mocks.tx),
     );
     mocks.tx.$queryRaw.mockResolvedValue([{ isReady: true, dimensions: 384 }]);
+    mocks.tx.$executeRaw.mockResolvedValue(1);
     mocks.tx.article.updateMany.mockResolvedValue({ count: 1 });
     mocks.tx.article.findUniqueOrThrow.mockResolvedValue({
       slug: "published-slug",
     });
     mocks.articleUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.embedText.mockResolvedValue({
+      embedding: [0.25, -0.5],
+      model: "@cf/baai/bge-m3",
+    });
   });
 
   describe("publishDraft", () => {
@@ -123,6 +151,111 @@ describe("admin server actions", () => {
       await expect(archiveDraft(form())).rejects.toThrow(
         "The draft is no longer available to archive",
       );
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateDraft", () => {
+    it("updates the draft fields, upserts the new embedding, and revalidates", async () => {
+      await expect(
+        updateDraft(
+          editForm({
+            title: "  New title  ",
+            summary: "  New summary  ",
+            content: "  New content  ",
+          }),
+        ),
+      ).resolves.toEqual({ ok: true });
+
+      expect(mocks.requireAdmin).toHaveBeenCalledOnce();
+      expect(mocks.embedText).toHaveBeenCalledWith(
+        "New title\nNew summary\nNew content",
+      );
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+      expect(mocks.tx.article.updateMany).toHaveBeenCalledWith({
+        where: { id: articleId, status: "draft" },
+        data: {
+          title: "New title",
+          summary: "New summary",
+          content: "New content",
+        },
+      });
+      expect(mocks.tx.$executeRaw).toHaveBeenCalledOnce();
+      const [strings, storedId, vector, model, dimensions] =
+        mocks.tx.$executeRaw.mock.calls[0]!;
+      const sql = Array.from(strings as string[]).join(" ");
+      expect(sql).toContain("INSERT INTO public.article_embeddings");
+      expect(sql).toContain("ON CONFLICT (article_id) DO UPDATE SET");
+      expect(storedId).toBe(articleId);
+      expect(vector).toBe("[0.25,-0.5]");
+      expect(model).toBe("@cf/baai/bge-m3");
+      expect(dimensions).toBe(2);
+      expect(mocks.revalidatePath.mock.calls.map((call) => call[0])).toEqual([
+        "/admin",
+        "/blog/published-slug",
+      ]);
+    });
+
+    it("does not touch embeddings or revalidate when fields are invalid", async () => {
+      const cases = [
+        { title: "   " },
+        { title: "x".repeat(181) },
+        { summary: "" },
+        { summary: "x".repeat(501) },
+        { content: "   " },
+      ];
+
+      for (const overrides of cases) {
+        const result = await updateDraft(editForm(overrides));
+        expect(result).toMatchObject({ ok: false });
+        if (!result.ok) {
+          expect(result.error.length).toBeGreaterThan(0);
+        }
+      }
+
+      expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(mocks.embedText).not.toHaveBeenCalled();
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("returns an error for published or archived articles without changing them", async () => {
+      mocks.tx.article.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(updateDraft(editForm())).resolves.toEqual({
+        ok: false,
+        error: "The draft is no longer available to edit",
+      });
+      expect(mocks.tx.article.updateMany).toHaveBeenCalledWith({
+        where: { id: articleId, status: "draft" },
+        data: {
+          title: "Updated title",
+          summary: "Updated summary",
+          content: "Updated content",
+        },
+      });
+      expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("returns an error and leaves the draft untouched when embedding fails", async () => {
+      mocks.embedText.mockRejectedValue(new Error("provider unavailable"));
+
+      await expect(updateDraft(editForm())).resolves.toEqual({
+        ok: false,
+        error: "provider unavailable",
+      });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(mocks.tx.article.updateMany).not.toHaveBeenCalled();
+      expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("rejects a non-admin caller before reading or mutating data", async () => {
+      mocks.requireAdmin.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+      await expect(updateDraft(editForm())).rejects.toThrow("NEXT_REDIRECT");
+      expect(mocks.embedText).not.toHaveBeenCalled();
+      expect(mocks.transaction).not.toHaveBeenCalled();
       expect(mocks.revalidatePath).not.toHaveBeenCalled();
     });
   });
