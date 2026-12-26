@@ -1,12 +1,34 @@
-# Maged Hanafy's portfolio and tech journal
+# Maged Hanafy — portfolio and tech journal
 
-The site includes a daily, AI-assisted technology journal. Generated articles
-are saved as private drafts, reviewed in an administrator-only area, and made
-public only after approval. Published articles can be searched semantically.
+My portfolio, plus a daily technology journal that selects and writes its own articles and publishes only what I approve.
+
+Live: https://maged-i-portfolio.vercel.app
+
+## What is in it
+
+- **An editorial pipeline that runs daily.** A relevance gate picks one story from developer feeds, the article is written only from the extracted source text, embedded for search, and saved as a draft. Nothing publishes without a person approving it at `/admin`.
+- **A public site built to be read.** Server-rendered pages, per-page canonical URLs and Open Graph metadata, a generated social card, a sitemap, and a journal paginated eight articles at a time.
+- **Semantic search over the journal.** Cosine similarity against stored embeddings with a keyword fallback, so an unrelated query returns nothing rather than something close.
+- **A test suite that gates every change.** The data layer, the pipeline, the routes and the components are covered by Vitest, alongside the build, type check and lint.
+
+## Routes
+
+| Route | What it is |
+| --- | --- |
+| `/` | Home |
+| `/projects` | Three projects, each with what it is and the hard part |
+| `/blog` | The journal, eight articles per page, with semantic search |
+| `/blog/[slug]` | A single article with its sources |
+| `/contact` | A form that delivers by email |
+| `/admin` | The editorial desk: review, edit, publish and archive |
+
+## Metadata and SEO
+
+Every page sets its own canonical URL and `og:url`. The social card is generated at `/opengraph-image`, `sitemap.xml` lists every published article, and `robots.txt` disallows `/admin` and `/api`.
 
 ## Local setup
 
-1. Install Node.js 24 and dependencies:
+1. Install Node.js 26—the version Vercel uses for builds—though any version from 22 onwards should work. Then install dependencies:
 
    ```bash
    npm ci
@@ -103,6 +125,9 @@ regardless of status, in place.
   extraction, and generation.
 - Sign in at `/admin` using the Supabase Auth user whose email exactly matches
   `ADMIN_EMAIL`. Review sources and content before publishing or archiving.
+- Drafts and published articles can both be edited at `/admin`. Saving an edit
+  recomputes the article's embedding in the same transaction, so search stays
+  accurate.
 - Public listing, article pages, and semantic search include published articles
   only. Publishing is blocked if the article has no stored embedding.
 - Search shows at most five results. Articles are included when either their
@@ -147,3 +172,8 @@ npm run build
 `db:migrate:deploy` applies pending migrations to the configured database. Do
 not run it against a hosted project until the migration and connection settings
 have been reviewed.
+
+## Tests
+
+`npm test` runs the Vitest suite, `npm run typecheck:tests` type-checks the test
+files, and `npm run lint` runs ESLint. CI is not set up yet.
