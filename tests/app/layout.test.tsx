@@ -45,7 +45,12 @@ describe("RootLayout", () => {
       "https://portfolio-preview.vercel.app/",
     );
     expect(resolveSiteUrl("  ", "").href).toBe("http://localhost:3000/");
-    expect(resolveSiteUrl(undefined, "").href).toBe("http://localhost:3000/");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    try {
+      expect(resolveSiteUrl(undefined, "").href).toBe("http://localhost:3000/");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("wraps page content with the header, main container, and footer", () => {
