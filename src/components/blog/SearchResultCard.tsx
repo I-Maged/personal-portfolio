@@ -8,7 +8,7 @@ type SearchResultCardProps = {
     title: string;
     summary: string;
     published_at: Date;
-    similarity: number;
+    similarity: number | null;
   };
 };
 

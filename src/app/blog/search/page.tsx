@@ -14,15 +14,23 @@ import {
   MAX_SEARCH_QUERY_LENGTH,
   normalizeSearchQuery,
 } from "@/lib/blog/search-query";
+import { pageMetadata } from "@/lib/site";
 
 type SearchPageProps = {
   searchParams: Promise<{ q?: string | string[] }>;
 };
 
-export const metadata: Metadata = {
-  title: "Search the Tech Journal | Maged Hanafy",
-  description: "Find technology articles by meaning, not just exact keywords.",
-};
+export function generateMetadata(): Metadata {
+  return {
+    ...pageMetadata({
+      path: "/blog/search",
+      title: "Search the Tech Journal | Maged Hanafy",
+      description:
+        "Find technology articles by meaning, not just exact keywords.",
+    }),
+    robots: { index: false, follow: true },
+  };
+}
 
 export default function BlogSearchPage({ searchParams }: SearchPageProps) {
   return (

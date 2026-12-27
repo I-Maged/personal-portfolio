@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck:tests": "tsc --noEmit",
+    "typecheck:tests": "next typegen && tsc --noEmit",
     "feeds:preview": "tsx scripts/feeds-preview.ts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",

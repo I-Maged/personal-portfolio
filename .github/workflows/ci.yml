@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/portfolio
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/portfolio
+      NEXT_PUBLIC_SITE_URL: https://example.com
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
+      ADMIN_EMAIL: ci@example.com
+      CRON_SECRET: placeholder-cron-secret
+      RESEND_API_KEY: placeholder-resend-key
+      RESEND_FROM_EMAIL: onboarding@resend.dev
+      WRITER_PROVIDER: gemini
+      WRITER_MODEL: gemini-2.0-flash
+      GEMINI_API_KEY: placeholder-gemini-key
+      OPENROUTER_API_KEY: placeholder-openrouter-key
+      OPENROUTER_WRITER_MODEL: placeholder/writer-model
+      EMBEDDING_PROVIDER: cloudflare
+      EMBEDDING_MODEL: "@cf/baai/bge-m3"
+      CLOUDFLARE_ACCOUNT_ID: placeholder-account-id
+      CLOUDFLARE_API_TOKEN: placeholder-api-token
+      OPENROUTER_EMBEDDING_MODEL: placeholder/embedding-model
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck:tests
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

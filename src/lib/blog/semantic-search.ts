@@ -9,7 +9,7 @@ export type SemanticSearchResult = {
   title: string;
   summary: string;
   published_at: Date;
-  similarity: number;
+  similarity: number | null;
 };
 
 export type SemanticSearchClient = Pick<PrismaClient, "$queryRaw">;
@@ -52,25 +52,28 @@ export async function findPublishedArticleMatches(
         articles.title,
         articles.summary,
         articles.published_at,
-        1 - (article_embeddings.embedding <=> ${vector}::extensions.vector) AS similarity,
+        CASE
+          WHEN article_embeddings.embedding_model = ${model}
+            AND article_embeddings.dimensions = ${embedding.length}
+            AND article_embeddings.embedding IS NOT NULL
+          THEN 1 - (article_embeddings.embedding <=> ${vector}::extensions.vector)
+          ELSE NULL
+        END AS similarity,
         ts_rank(
           to_tsvector('english', articles.title || ' ' || articles.summary),
           websearch_to_tsquery('english', ${normalizedQuery})
         ) AS keyword_rank
       FROM public.articles AS articles
-      INNER JOIN public.article_embeddings AS article_embeddings
+      LEFT JOIN public.article_embeddings AS article_embeddings
         ON article_embeddings.article_id = articles.id
       WHERE articles.status = 'published'
         AND articles.published_at IS NOT NULL
-        AND article_embeddings.embedding_model = ${model}
-        AND article_embeddings.dimensions = ${embedding.length}
-        AND article_embeddings.embedding IS NOT NULL
     )
     SELECT id, slug, title, summary, published_at, similarity
     FROM matches
     WHERE similarity >= ${minSimilarity}
       OR keyword_rank >= 0.01
-    ORDER BY similarity DESC
+    ORDER BY similarity DESC NULLS LAST
     LIMIT ${limit}
   `;
 }
