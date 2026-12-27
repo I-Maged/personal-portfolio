@@ -7,7 +7,7 @@ import {
 } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import BlogSearchPage, { metadata } from "@/app/blog/search/page";
+import BlogSearchPage, { generateMetadata } from "@/app/blog/search/page";
 
 const mocks = vi.hoisted(() => ({ searchPublishedArticles: vi.fn() }));
 vi.mock("@/lib/blog/data", () => ({
@@ -65,9 +65,16 @@ describe("BlogSearchPage", () => {
     mocks.searchPublishedArticles.mockResolvedValue([]);
   });
 
-  it("describes semantic search in its metadata", () => {
-    expect(metadata.title).toBe("Search the Tech Journal | Maged Hanafy");
-    expect(metadata.description).toContain("by meaning");
+  it("sets a canonical URL, og:url and noindex robots metadata", async () => {
+    const metadata = await generateMetadata();
+
+    expect(metadata).toMatchObject({
+      title: "Search the Tech Journal | Maged Hanafy",
+      description: expect.stringContaining("by meaning"),
+      alternates: { canonical: "/blog/search" },
+      openGraph: { url: "/blog/search" },
+      robots: { index: false, follow: true },
+    });
   });
 
   it("shows the search form without querying for an empty query", async () => {

@@ -17,6 +17,10 @@ describe("getRelevanceLabel", () => {
   it("treats a non-finite similarity as a weak match", () => {
     expect(getRelevanceLabel(Number.NaN)).toBe("Weak match");
   });
+
+  it("treats a missing similarity as a weak match", () => {
+    expect(getRelevanceLabel(null)).toBe("Weak match");
+  });
 });
 
 describe("formatSimilarityScore", () => {
@@ -30,5 +34,9 @@ describe("formatSimilarityScore", () => {
 
   it("uses a fallback for a non-finite similarity", () => {
     expect(formatSimilarityScore(Number.NaN)).toBe("—");
+  });
+
+  it("uses a fallback for a missing similarity", () => {
+    expect(formatSimilarityScore(null)).toBe("—");
   });
 });

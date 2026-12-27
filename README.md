@@ -176,4 +176,5 @@ have been reviewed.
 ## Tests
 
 `npm test` runs the Vitest suite, `npm run typecheck:tests` type-checks the test
-files, and `npm run lint` runs ESLint. CI is not set up yet.
+files, and `npm run lint` runs ESLint. GitHub Actions runs those checks plus
+`npm run build` on every push and pull request to `main`.

@@ -272,13 +272,14 @@ describe("blog data access", () => {
 
       expect(mocks.embedText).toHaveBeenCalledWith("runtime updates");
       expect(mocks.queryRaw).toHaveBeenCalledOnce();
-      const [strings, vector, query, model, dimensions, minSimilarity, limit] =
+      const [strings, model, dimensions, vector, query, minSimilarity, limit] =
         mocks.queryRaw.mock.calls[0]!;
       const sql = Array.from(strings as string[]).join(" ");
       expect(sql).toContain("WHERE articles.status = 'published'");
-      expect(sql).toContain("AND article_embeddings.embedding_model =");
+      expect(sql).toContain("LEFT JOIN public.article_embeddings");
+      expect(sql).toMatch(/CASE\s+WHEN article_embeddings\.embedding_model =/);
       expect(sql).toContain("WHERE similarity >=");
-      expect(sql).toContain("ORDER BY similarity DESC");
+      expect(sql).toContain("ORDER BY similarity DESC NULLS LAST");
       expect(sql).toContain("LIMIT");
       expect(vector).toBe("[0.25,-0.5]");
       expect(query).toBe("runtime updates");
@@ -299,7 +300,7 @@ describe("blog data access", () => {
     it("accepts keyword matches even when similarity is below the cutoff", async () => {
       await searchPublishedArticles("develop");
 
-      const [strings, , query] = mocks.queryRaw.mock.calls[0]!;
+      const [strings, , , , query] = mocks.queryRaw.mock.calls[0]!;
       const sql = Array.from(strings as string[]).join(" ");
       expect(sql).toContain("websearch_to_tsquery");
       expect(sql).toContain("OR keyword_rank >= 0.01");
@@ -315,7 +316,7 @@ describe("blog data access", () => {
         mocks.queryRaw.mock.calls[0]!;
       const sql = Array.from(strings as string[]).join(" ");
       expect(sql).toMatch(
-        /WHERE similarity >=\s+OR keyword_rank >= 0\.01\s+ORDER BY similarity DESC\s+LIMIT/,
+        /WHERE similarity >=\s+OR keyword_rank >= 0\.01\s+ORDER BY similarity DESC NULLS LAST\s+LIMIT/,
       );
       expect(minSimilarity).toBe(0.42);
       expect(limit).toBe(5);
