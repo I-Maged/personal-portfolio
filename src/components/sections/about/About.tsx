@@ -23,6 +23,11 @@ export default function About() {
           their own, error states that tell the truth.
         </p>
         <p>
+          I came to this through a software engineering master&apos;s at Cairo
+          University, and the projects below are how I have been teaching myself
+          to build things that survive contact with real data.
+        </p>
+        <p>
           Right now I&apos;m looking for my first full-time role on a team that
           ships. The projects below are what I would want you to judge me on.
         </p>
