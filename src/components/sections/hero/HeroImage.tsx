@@ -13,9 +13,9 @@ export default function HeroImage() {
       >
         <Image
           className={styles.image}
-          src="/projects/rag/answer-citations.png"
+          src="/projects/rag/answer-citations.jpg"
           alt="The legal assistant answering a question about notice periods, with three citation cards and a sources list naming the law, article and page."
-          width={1731}
+          width={1521}
           height={1190}
           preload
           sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1320px) 45vw, 580px"

@@ -92,7 +92,7 @@ describe("HeroImage", () => {
     expect(image).toHaveAttribute("alt", HERO_IMAGE_ALT);
     expect(image.getAttribute("alt")?.trim()).not.toBe("");
     expect(image.getAttribute("src")).toContain("answer-citations");
-    expect(image).toHaveAttribute("width", "1731");
+    expect(image).toHaveAttribute("width", "1521");
     expect(image).toHaveAttribute("height", "1190");
     expect(image).toHaveAttribute("sizes");
     expect(container.firstElementChild).toBe(link.parentElement);

@@ -104,7 +104,7 @@ describe("projects data", () => {
     ]);
     expect(eventManager?.image).toMatchObject({
       src: "/projects/event-manager/browse.jpg",
-      width: 1440,
+      width: 1420,
       height: 1400,
     });
   });
@@ -113,8 +113,8 @@ describe("projects data", () => {
     const rag = projects.find((project) => project.id === "rag");
 
     expect(rag?.image).toMatchObject({
-      src: "/projects/rag/answer-citations.png",
-      width: 1731,
+      src: "/projects/rag/answer-citations.jpg",
+      width: 1521,
       height: 1190,
     });
     expect(rag?.image?.alt.length).toBeGreaterThan(40);
