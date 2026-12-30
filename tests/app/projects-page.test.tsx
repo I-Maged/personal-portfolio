@@ -124,7 +124,7 @@ describe("ProjectsPage", () => {
     });
 
     expect(image.getAttribute("src")).toContain("answer-citations");
-    expect(image).toHaveAttribute("width", "1731");
+    expect(image).toHaveAttribute("width", "1521");
     expect(image).toHaveAttribute("height", "1190");
     expect(
       within(rag).getByText(
@@ -142,7 +142,7 @@ describe("ProjectsPage", () => {
     });
 
     expect(image.getAttribute("src")).toContain("browse");
-    expect(image).toHaveAttribute("width", "1440");
+    expect(image).toHaveAttribute("width", "1420");
     expect(image).toHaveAttribute("height", "1400");
     expect(
       within(eventManager).getByText(

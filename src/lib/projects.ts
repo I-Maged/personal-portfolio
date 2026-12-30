@@ -49,9 +49,9 @@ export const projects: readonly Project[] = [
       { label: "Demo video", href: "https://youtu.be/AQzdPt-Wy4I" },
     ],
     image: {
-      src: "/projects/rag/answer-citations.png",
+      src: "/projects/rag/answer-citations.jpg",
       alt: "Arabic chat answer about notice periods for ending an employment contract, with inline citation markers and a sources list naming Law 14 of 2025, articles 154, 156 and 173 and their page numbers.",
-      width: 1731,
+      width: 1521,
       height: 1190,
       caption:
         "An answer with inline citation markers and sources that name the law, article and page.",
@@ -103,7 +103,7 @@ export const projects: readonly Project[] = [
     image: {
       src: "/projects/event-manager/browse.jpg",
       alt: "Browse page listing Berlin events, each card showing its category badge, organizer, date and timezone, going count and spots left.",
-      width: 1440,
+      width: 1420,
       height: 1400,
       caption:
         "Public browse with semantic search, category filters and live RSVP counts.",
