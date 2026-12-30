@@ -54,7 +54,7 @@ describe("HeroCopy", () => {
       screen.getByText("Also: pgvector, embeddings, RAG, citation resolution."),
     ).toBeInTheDocument();
     expect(screen.getByText("Skills I use:")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "See my work →" })).toHaveAttribute(
       "href",
       "/projects",
     );
@@ -70,7 +70,7 @@ describe("HeroActions", () => {
   it("links work to projects and the greeting to contact", () => {
     render(<HeroActions />);
 
-    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "See my work →" })).toHaveAttribute(
       "href",
       "/projects",
     );
@@ -149,9 +149,9 @@ describe("WhatIBuild", () => {
     {
       title: "Interfaces",
       description:
-        "React and Next.js with accessible, responsive UI. This site is the example.",
-      linkLabel: "See how this site is built",
-      href: "/projects#site",
+        "React and Next.js with responsive, data-driven UI. Event Manager's public browse and organizer roster are the example.",
+      linkLabel: "See how Event Manager works",
+      href: "/projects#event-manager",
     },
     {
       title: "Back end and data",

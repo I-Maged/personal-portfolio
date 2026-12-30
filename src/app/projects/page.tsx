@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
   path: "/projects",
   title: "Projects | Maged Hanafy",
   description:
-    "An Arabic legal assistant that cites Egyptian law, a daily writing pipeline, and the portfolio you are reading.",
+    "An Arabic legal assistant that cites Egyptian law, a daily writing pipeline, and a full-stack events platform with waitlists and organizer rosters.",
 });
 
 function isExternal(href: string) {
@@ -49,8 +49,9 @@ export default function ProjectsPage() {
         <h1 className={styles["page-title"]}>Three things I built and run.</h1>
         <p className={styles["page-intro"]}>
           An Arabic legal assistant that cites Egyptian law, the daily pipeline
-          that writes this blog, and the site you are reading. For each: what it
-          is, the hard part, the stack and the links.
+          that writes this blog, and an events platform with waitlists and
+          organizer rosters. For each: what it is, the hard part, the stack and
+          the links.
         </p>
       </header>
 

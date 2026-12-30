@@ -37,7 +37,7 @@ describe("projects data", () => {
     expect(projects.map((project) => project.id)).toEqual([
       "rag",
       "blog-pipeline",
-      "site",
+      "event-manager",
     ]);
     expect(new Set(projects.map((project) => project.id)).size).toBe(
       projects.length,
@@ -70,19 +70,43 @@ describe("projects data", () => {
     });
   });
 
-  it("points the site project at the portfolio repository", () => {
-    const site = projects.find((project) => project.id === "site");
+  it("links the RAG project to its live site, source and demo video", () => {
+    const rag = projects.find((project) => project.id === "rag");
 
-    expect(site?.whatItIs).toBe(
-      "Next.js App Router with server components, a Postgres-backed blog with semantic search, and a design system built from scratch.",
-    );
-    expect(site?.links).toEqual([
+    expect(rag?.links).toEqual([
+      {
+        label: "Live site",
+        href: "https://egyptian-legislation-rag.vercel.app/",
+      },
       {
         label: "Source on GitHub",
-        href: "https://github.com/I-Maged/personal-portfolio",
+        href: "https://github.com/I-Maged/egyptian-legislation-RAG-v3",
+      },
+      { label: "Demo video", href: "https://youtu.be/AQzdPt-Wy4I" },
+    ]);
+  });
+
+  it("describes Event Manager with its live site, source and browse image", () => {
+    const eventManager = projects.find(
+      (project) => project.id === "event-manager",
+    );
+
+    expect(eventManager?.name).toBe("Event Manager");
+    expect(eventManager?.links).toEqual([
+      {
+        label: "Live site",
+        href: "https://event-manager-topaz-nine.vercel.app/",
+      },
+      {
+        label: "Source on GitHub",
+        href: "https://github.com/I-Maged/event-manager",
       },
     ]);
-    expect(site?.links.some((link) => link.href === "/")).toBe(false);
+    expect(eventManager?.image).toMatchObject({
+      src: "/projects/event-manager/browse.jpg",
+      width: 1440,
+      height: 1400,
+    });
   });
 
   it("serves the RAG answer image from local public assets", () => {

@@ -46,6 +46,7 @@ export const projects: readonly Project[] = [
         label: "Source on GitHub",
         href: "https://github.com/I-Maged/egyptian-legislation-RAG-v3",
       },
+      { label: "Demo video", href: "https://youtu.be/AQzdPt-Wy4I" },
     ],
     image: {
       src: "/projects/rag/answer-citations.png",
@@ -74,26 +75,39 @@ export const projects: readonly Project[] = [
     links: [{ label: "Read the blog", href: "/blog" }],
   },
   {
-    id: "site",
-    name: "This portfolio",
+    id: "event-manager",
+    name: "Event Manager",
     whatItIs:
-      "Next.js App Router with server components, a Postgres-backed blog with semantic search, and a design system built from scratch.",
+      "A full-stack events platform: browse and search public events, RSVP with a waitlist when a room fills, and run the door from an organizer roster.",
     hardPart:
-      "The site mixes server-rendered pages, streamed loading states and small client interactions, all styled by hand. The design system had to stay consistent across each of those cases without a component library to enforce it.",
+      "Two attendees cancelling at the same moment could both see one free seat and promote the same waitlisted person twice. The count, the RSVP and the promotion run inside one transaction-scoped Postgres advisory lock, and a database test races them to prove it.",
     stack: [
-      "Next.js App Router",
-      "React Server Components",
+      "Next.js",
       "TypeScript",
-      "Postgres",
+      "Postgres with pgvector",
       "Prisma",
-      "pgvector",
+      "Neon Auth",
+      "Cloudflare Workers AI embeddings",
+      "Gemini",
     ],
     links: [
       {
+        label: "Live site",
+        href: "https://event-manager-topaz-nine.vercel.app/",
+      },
+      {
         label: "Source on GitHub",
-        href: "https://github.com/I-Maged/personal-portfolio",
+        href: "https://github.com/I-Maged/event-manager",
       },
     ],
+    image: {
+      src: "/projects/event-manager/browse.jpg",
+      alt: "Browse page listing Berlin events, each card showing its category badge, organizer, date and timezone, going count and spots left.",
+      width: 1440,
+      height: 1400,
+      caption:
+        "Public browse with semantic search, category filters and live RSVP counts.",
+    },
   },
 ];
 
