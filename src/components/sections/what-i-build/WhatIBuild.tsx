@@ -21,9 +21,9 @@ const offerings: {
     id: "interfaces",
     title: "Interfaces",
     description:
-      "React and Next.js with accessible, responsive UI. This site is the example.",
-    linkLabel: "See how this site is built",
-    href: projectHref("site"),
+      "React and Next.js with responsive, data-driven UI. Event Manager's public browse and organizer roster are the example.",
+    linkLabel: "See how Event Manager works",
+    href: projectHref("event-manager"),
     Icon: HiMiniCodeBracket,
   },
   {

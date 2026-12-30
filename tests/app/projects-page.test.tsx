@@ -7,6 +7,7 @@ describe("ProjectsPage", () => {
   it("describes the projects in its metadata", () => {
     expect(metadata.title).toBe("Projects | Maged Hanafy");
     expect(metadata.description).toContain("Arabic legal assistant");
+    expect(metadata.description).toContain("full-stack events platform");
     expect(String(metadata.description)).not.toContain("\u2014");
     expect(metadata.alternates?.canonical).toBe("/projects");
     expect(metadata.openGraph?.url).toBe("/projects");
@@ -58,7 +59,7 @@ describe("ProjectsPage", () => {
 
     const rag = document.getElementById("rag")!;
     const blog = document.getElementById("blog-pipeline")!;
-    const site = document.getElementById("site")!;
+    const eventManager = document.getElementById("event-manager")!;
 
     expect(within(rag).getByText(projects[0].whatItIs)).toBeInTheDocument();
     expect(within(rag).getByText(projects[0].hardPart)).toBeInTheDocument();
@@ -71,6 +72,9 @@ describe("ProjectsPage", () => {
       "href",
       "https://github.com/I-Maged/egyptian-legislation-RAG-v3",
     );
+    expect(
+      within(rag).getByRole("link", { name: "Demo video" }),
+    ).toHaveAttribute("href", "https://youtu.be/AQzdPt-Wy4I");
     rag.querySelectorAll("a").forEach((link) => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -82,17 +86,27 @@ describe("ProjectsPage", () => {
       within(blog).getByRole("link", { name: "Read the blog" }),
     ).toHaveAttribute("href", "/blog");
 
-    expect(within(site).getByText(projects[2].whatItIs)).toBeInTheDocument();
-    expect(within(site).getByText(projects[2].hardPart)).toBeInTheDocument();
-    const siteLink = within(site).getByRole("link", {
+    expect(
+      within(eventManager).getByText(projects[2].whatItIs),
+    ).toBeInTheDocument();
+    expect(
+      within(eventManager).getByText(projects[2].hardPart),
+    ).toBeInTheDocument();
+    expect(
+      within(eventManager).getByRole("link", { name: "Live site" }),
+    ).toHaveAttribute("href", "https://event-manager-topaz-nine.vercel.app/");
+    const eventManagerLink = within(eventManager).getByRole("link", {
       name: "Source on GitHub",
     });
-    expect(siteLink).toHaveAttribute(
+    expect(eventManagerLink).toHaveAttribute(
       "href",
-      "https://github.com/I-Maged/personal-portfolio",
+      "https://github.com/I-Maged/event-manager",
     );
-    expect(siteLink).toHaveAttribute("target", "_blank");
-    expect(within(site).queryByRole("link", { name: /site/i })).toBeNull();
+    expect(eventManagerLink).toHaveAttribute("target", "_blank");
+    eventManager.querySelectorAll("a").forEach((link) => {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
 
     projects.forEach((project) => {
       project.stack.forEach((item) => {
@@ -117,7 +131,24 @@ describe("ProjectsPage", () => {
         "An answer with inline citation markers and sources that name the law, article and page.",
       ),
     ).toBeInTheDocument();
-    expect(document.querySelectorAll("article img")).toHaveLength(1);
+    expect(document.querySelectorAll("article img")).toHaveLength(2);
+  });
+
+  it("shows the Event Manager browse screenshot with descriptive alt text", () => {
+    render(<ProjectsPage />);
+    const eventManager = document.getElementById("event-manager")!;
+    const image = within(eventManager).getByRole("img", {
+      name: projects[2].image!.alt,
+    });
+
+    expect(image.getAttribute("src")).toContain("browse");
+    expect(image).toHaveAttribute("width", "1440");
+    expect(image).toHaveAttribute("height", "1400");
+    expect(
+      within(eventManager).getByText(
+        "Public browse with semantic search, category filters and live RSVP counts.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("contains no raw GitHub asset links or em dashes", () => {

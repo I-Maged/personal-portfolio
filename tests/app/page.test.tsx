@@ -20,7 +20,7 @@ describe("Home", () => {
         name: "React, Next.js, TypeScript, Node and Postgres.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See my work ↓" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "See my work →" })).toHaveAttribute(
       "href",
       "/projects",
     );
@@ -44,8 +44,10 @@ describe("Home", () => {
     );
     expect(card).toBeDefined();
     expect(
-      within(card!).getByRole("link", { name: "See how this site is built" }),
-    ).toHaveAttribute("href", "/projects#site");
+      within(card!).getByRole("link", {
+        name: "See how Event Manager works",
+      }),
+    ).toHaveAttribute("href", "/projects#event-manager");
     expect(container.textContent).not.toContain("Crafted with care");
     expect(container.textContent).not.toContain("\u2014");
   });
